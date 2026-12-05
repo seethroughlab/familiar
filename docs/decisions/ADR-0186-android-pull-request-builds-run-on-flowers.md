@@ -6,6 +6,22 @@ Date: 2026-12-05
 
 Implementation:
 - **Accepted 2026-12-05**, as written. Nothing is built yet: `familiar-android` does not exist.
+- **The runner was registered 2026-12-05, to the organization, not the repository** (point 1),
+  because `familiar-android` does not exist yet. It is `flowers`, labelled `self-hosted`, `X64`,
+  `Windows` and `android`, a fresh v2.338.2 in `C:\actions-runner`, running as the Windows service
+  `actions.runner.seethroughlab.flowers`. The broken March install was kept as
+  `C:\actions-runner.old-2026-03`.
+  - **It is in a runner group of its own, `personal`, that public repositories cannot use.** In the
+    `Default` group any public repository's workflow naming `self-hosted` or `Windows` could send a
+    fork's pull request to a personal desktop. `jeffbook` and `openmediavault` stay in `Default`,
+    which `familiar`, a public repository, uses. Narrow `personal` to `familiar-android` once it
+    exists.
+  - **There is no "existing runner" beside it** (point 1). The service named in Context was
+    removed the same day. It was not the business's: it served a client's repository,
+    which is to move to that client's own machine.
+- **Context was wrong about that runner.** It said `flowers` "has run CI for the business before"
+  on the strength of it. The evidence that does hold: `flowers` ran this organization's `vivid`
+  CI until 2026-03-05.
 
 Supersedes point 4 of [ADR-0185](ADR-0185-the-android-player-is-distributed-through-google-play.md)
 for pull request and branch builds only. Release builds stay as ADR-0185 decided them.
