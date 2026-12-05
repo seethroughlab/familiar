@@ -6,6 +6,35 @@ Date: 2026-12-05
 
 Implementation:
 - **Accepted 2026-12-05**, as written.
+- **The Swift-on-Android spike ran 2026-12-05 (Consequences, first follow-up). The rejection stands.**
+  FamiliarKit from `familiar-apple` `main` (`537c03d`) was copied and built with the Swift 6.4.3
+  SDK for Android and NDK r30, for `aarch64-unknown-linux-android28`. Nothing in `familiar-apple`
+  changed.
+  - **What compiled:** 99 of 134 files, 12,717 of 29,847 lines (43%). The changes were conditional
+    imports in 33 files, OpenCombine for Combine, swift-crypto for CryptoKit, and a 48-line shim
+    file: `Logger`, `String(localized:bundle:)`, `ListFormatter` and a `Float` `pow`. What compiled
+    is the decision code, for example `CrossfadeDecision`, `QueueAdvance`, `QueueShuffle`,
+    `PlaybackReconnectPolicy`, `RadioPolicy`, `KeptSet`, `DownloadStore`, `LibraryCache`,
+    `PairingLink`, `ListeningEventQueue` and `SmartRule`.
+  - **Excluded as platform code:** 11 files, 7,795 lines. These are the audio engine, the
+    background-`URLSession` `DownloadManager`, the ambient synth, the analysis tap, the artwork
+    store, recap rendering and video, the music map and `SameMachine`.
+  - **Excluded because they depend on platform code:** 24 files, 9,335 lines. The largest is
+    `FamiliarPlayer` (2,402 lines), which constructs `NativeAudioEngine` directly, with no protocol
+    between them. The others are the playback-session store, casting and radio, which hang off the
+    player; the whole Ambient Mode chain, which reaches `AmbientSynthEngine`; and `AlbumAdder`,
+    which uses Darwin's `renamex_np`. Some value types are defined inside platform files
+    (`DownloadRequest` in `DownloadManager.swift`, the FFT size in `NativeAudioEngine.swift`), so
+    they fall out with them.
+  - **Not tried:** running anything on a device, the test suite, or a JNI bridge to Kotlin. ZipArchive
+    reads CP437 names only on Darwin.
+  - **Why it does not reverse point 1:** the code that compiled is the small pure rules, which point
+    5 ports with their tests. The stateful code that would most reward one shared copy (the player,
+    its session and Ambient Mode) compiles only after a refactor of `familiar-apple`: an engine
+    protocol under `FamiliarPlayer`, and value types moved out of platform files. That is the
+    "changes how `familiar-apple` is developed" cost this ADR named. The finding that FamiliarKit's
+    rules are already free of Apple imports makes point 5's ports mechanical. Revisit if that
+    refactor happens for its own sake.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
 [ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and
