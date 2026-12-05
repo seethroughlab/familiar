@@ -1,6 +1,6 @@
 # ADR-0185: The Android Player Is Distributed Through Google Play
 
-Status: accepted
+Status: accepted; point 4 superseded for pull request and branch builds by [ADR-0186](ADR-0186-android-pull-request-builds-run-on-flowers.md)
 
 Date: 2026-12-05
 
