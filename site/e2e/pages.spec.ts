@@ -39,6 +39,8 @@ test('the FAQ links no demo, says nothing of compose, and answers Windows and An
   await expect(main).not.toContainText('AI playlists');
   const answer = page.locator('details', { hasText: 'Windows or Android' });
   await expect(answer.locator('a[href*="ADR-0147"]')).toHaveCount(1);
+  // Android started ahead of the Mac condition (ADR-0183); Windows still waits on it.
+  await expect(answer.locator('a[href*="ADR-0183"]')).toHaveCount(1);
 });
 
 test('no page offers the community cache, which the server no longer has', async ({ page }) => {

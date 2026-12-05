@@ -149,7 +149,8 @@ Rewritten 2026-10-03 for a Mac owner (ADR-0146), with the shared nav and footer.
 | Two apps: the server keeps and analyses the library, the app plays it | true | ADR-0131, ADR-0135 |
 | Familiar Server never keeps the Mac awake | true | ADR-0138 point 5; no power assertion in `desktop/macos/Sources` |
 | Downloaded music plays without the server | true | offline downloads, Feature blocks row |
-| Windows server and apps, and an Android app, are planned, with no dates | **intent** | ADR-0147 (accepted); the answer links it. If a platform is dropped, ADR-0147 is superseded and this goes |
+| Windows server and app are planned, with no dates | **intent** | ADR-0147 (accepted); the answer links it. If a platform is dropped, ADR-0147 is superseded and this goes |
+| An Android app is in progress, for Google Play, with no date | **intent** | ADR-0183 and ADR-0185 (accepted); the answer links ADR-0183. It becomes a Play link only at a production release (ADR-0185) |
 | No API key, and no AI assistant needed | true | ADR-0048 |
 | What leaves the network: names to public metadata services; audio and history never | true | the privacy rows below. "A fingerprint hash to the cache" removed 2026-11-02 (ADR-0159) |
 | ~~Analysis ≈1s/track, 20k library ≈6h~~ | **removed 2026-10-02** | Never measured; on Familiar Server a track took minutes. "Days rather than hours" replaced it (Install row) |

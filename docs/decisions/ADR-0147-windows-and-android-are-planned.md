@@ -1,6 +1,6 @@
 # ADR-0147: Windows and Android Are Planned
 
-Status: accepted
+Status: accepted; point 2 superseded for the Android player by [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md)
 
 Date: 2026-10-03
 
