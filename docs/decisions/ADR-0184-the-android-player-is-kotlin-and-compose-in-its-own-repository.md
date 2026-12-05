@@ -1,0 +1,133 @@
+# ADR-0184: The Android Player Is Kotlin and Compose, in Its Own Repository
+
+Status: accepted
+
+Date: 2026-12-05
+
+Implementation:
+- **Accepted 2026-12-05**, as written.
+
+Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
+[ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and
+[ADR-0007](ADR-0007-clients-are-generated-from-openapi.md)
+
+Follows ADR-0183, which must be accepted first. Signing and distribution follow this one.
+
+## Context
+
+ADR-0183 starts an Android player and leaves the toolkit and the repository to this ADR. What the
+choice has to fit, read on 2026-12-05:
+
+**What the Apple client is made of** (`familiar-apple`, Swift lines by module):
+
+| Module | Files | Lines | What it is |
+|---|---|---|---|
+| `Sources/FamiliarKit` | 115 | 27,140 | logic: player, downloads, kept sync, library cache, listening queue, crossfade, Ambient Mode, pairing |
+| `App/Shared` | 95 | 23,138 | SwiftUI screens, CarPlay, platform glue |
+| `Sources/FamiliarAppCore` | 15 | 2,780 | app-level state shared by the targets |
+| `Sources/FamiliarAPI` | 2 | 194 | hand-written code around the generated client |
+| `Tests` | 167 | 29,554 | |
+
+All 115 FamiliarKit files import `Foundation`. Only a few import an Apple media or UI framework:
+`AVFoundation` (5 files, including `NativeAudioEngine.swift`, `AudioSession.swift` and
+`AmbientSynthEngine.swift`), `UIKit` (1), `AppKit` (1). So most of FamiliarKit is plain Swift
+logic. That makes sharing it look possible. But the parts that cost the most to build are tied to
+the platform: the audio engine, background downloads (ADR-0009), the audio session, CarPlay and the
+Keychain.
+
+**The contract has one consumer today, and the lint knows it.** `backend/scripts/lint_openapi.py`
+reads the generated surface from the Swift client's `openapi-generator-config.yaml` ("the source of
+truth"). ADR-0007 point 1 expected a second language ("C# later … if Windows happens") but not a
+second consumer of the same surface.
+
+**What was true of the cross-platform options on 2026-12-05.** These are from public reporting,
+not from building anything:
+
+- **Swift for Android:** an official Swift SDK for Android first shipped with Swift 6.3 in March
+  2026. Reports differ on how mature it is: Swift's platform support lists Android as
+  deployment-only, and it is not described anywhere as a 1.0. UI is not part of it. A Swift core
+  would sit under a Kotlin UI, across a JNI bridge.
+- **Skip** translates a SwiftUI app to Kotlin and Jetpack Compose (its "Lite" mode), or compiles
+  Swift natively on Android (its "Fuse" mode). Its own documentation recommends the translated mode
+  for UI, because SwiftUI in native mode is incomplete.
+- **Kotlin with Jetpack Compose and Media3** is the platform's own path. Media3's
+  `MediaLibraryService` is what Android Auto and the system media controls browse, which matters
+  because CarPlay is a feature the Apple app has. Compose Multiplatform runs the same Compose code on
+  desktop, Windows included, which is relevant to ADR-0147's Windows player.
+
+**Not measured:** how much of FamiliarKit would survive a port unchanged. That would need a spike,
+and this ADR is written without one. Its first follow-up is a spike for the option it rejects
+narrowly (below).
+
+## Decision
+
+1. **The Android player is written in Kotlin, with Jetpack Compose for its UI and Media3 for
+   playback.** Media3's `MediaLibraryService` carries background playback, the system media
+   controls and Android Auto from the start, rather than added later as CarPlay was.
+
+2. **It lives in its own repository, `familiar-android`**, private like `familiar-apple`. This
+   repository stays the server and the web admin (ADR-0001), and the server gets no Android code
+   (ADR-0183 point 3).
+
+3. **Its API client is generated from the same vendored `openapi.json`**, by a Kotlin generator
+   chosen in its first slice, over **the same operations the Swift client generates**. The surface
+   then has two consumers. So before the Android client's first schema bump, the surface
+   definition moves out of `familiar-apple`'s `openapi-generator-config.yaml` into a file in this
+   repository that `lint_openapi.py` and both clients read.
+
+4. **The logic is written in a Kotlin module with no Android imports**, as FamiliarKit has almost
+   no Apple ones. Platform code (Media3, downloads, storage, the token store) sits behind
+   interfaces in a separate module. This keeps the logic testable on a plain JVM, and it leaves a
+   Windows player (ADR-0147) the option of reusing it through Compose Multiplatform. That option is
+   kept open here, not decided.
+
+5. **Each rule ported from FamiliarKit cites the file it came from**, and its tests are ported with
+   it. Two copies of one rule drift. Naming the source makes the drift findable, and porting the
+   tests makes it testable.
+
+## Alternatives Considered
+
+- **Swift for Android, sharing FamiliarKit, with a Kotlin UI.** Its strongest argument is that one
+  copy of the rules can't drift: kept sync, crossfade, the listening queue, reconnect policy. A
+  rule copied into divergent subsets is a defect this project has already had once inside one
+  codebase (`NativeAudioEngine`). Rejected for now, narrowly. The SDK had been out for nine months
+  and is not described as 1.0. The bridge between a Swift core and a Kotlin UI and Media3 is new
+  work with its own defects. Every FamiliarKit change would have to keep building for Android, which
+  changes how `familiar-apple` is developed. And the parts that cost most (audio engine, downloads,
+  session) can't be shared anyway. **Revisit** if a spike shows FamiliarKit building for Android
+  with little change, or if the two Kotlin and Swift copies are seen to drift.
+- **Skip, translating the SwiftUI app.** One UI codebase for both. Rejected: the Apple app would
+  have to stay within the SwiftUI Skip can translate. App/Shared's 23,000 lines include CarPlay and
+  AppKit, which have no translation. And both apps would depend on a translation tool that
+  `familiar-apple` doesn't need today.
+- **Flutter or React Native, for Android now and Windows later.** One codebase for both future
+  players. Rejected: it brings a third language and toolkit that shares nothing with either
+  repository. Background audio, Android Auto and downloads would go through community plugins over
+  the same Media3 that point 1 uses directly. And nothing in `packages/frontend` is player code
+  that React Native could reuse, since the web app does not play music (ADR-0058).
+- **Kotlin Multiplatform, sharing a Kotlin core with the Apple apps.** It would share rules the other
+  way round. Rejected: it rewrites 27,000 working, tested lines of FamiliarKit to start a client
+  that does not exist yet.
+- **In this repository, under `android/`.** One place for the server and every non-Apple client.
+  Rejected: ADR-0001 put the clients in their own repositories, and the reasons hold. Client
+  release cadence differs from the server's, and so do the CI runners and the signing secrets.
+  Contributors here would also need an Android toolchain for `make check`.
+
+## Consequences
+
+- **Positive:** Android Auto and the system media controls come from the platform's own media
+  library, on day one.
+- **Positive:** the logic module (point 4) is testable without a device and keeps a path open to a
+  Windows player.
+- **Tradeoff:** two copies of the client rules, in two languages. Point 5 makes the drift findable,
+  not impossible.
+- **Tradeoff:** a third repository to keep in step with every contract change. Re-vendoring the
+  schema happens twice.
+- **Follow-up:** a time-boxed spike building FamiliarKit with the Swift SDK for Android, recorded in
+  this ADR's Implementation block, whichever way it comes out. It is the evidence the narrow
+  rejection above lacks.
+- **Follow-up:** the shared surface file (point 3) and `lint_openapi.py` reading it, in this
+  repository, before the Android client's first schema bump.
+- **Follow-up:** signing and distribution (Play Store, direct download, or both), in its own ADR.
+- **Follow-up:** the first release's scope, and the order of slices, in the Implementation block of
+  this ADR or its own.

@@ -214,7 +214,7 @@ Familiar has no built-in LLM provider. It exposes its library as an [MCP](https:
 Planned, with no dates:
 
 ### Windows and Android
-Familiar Server for Windows, a Familiar app for Windows, and a Familiar app for Android — after the Mac is finished ([ADR-0147](docs/decisions/ADR-0147-windows-and-android-are-planned.md)). Until then a Windows PC can run the server in Docker, and you listen on a Mac or an iPhone.
+A Familiar app for Android is in progress, with no date yet ([ADR-0183](docs/decisions/ADR-0183-the-android-player-starts-first-and-now.md)); it will be on Google Play. Familiar Server for Windows and a Familiar app for Windows come after the Mac is finished ([ADR-0147](docs/decisions/ADR-0147-windows-and-android-are-planned.md)). Until then a Windows PC can run the server in Docker, and you listen on a Mac or an iPhone.
 
 ### Multi-Room Audio
 Play to Sonos speakers and AirPlay devices in addition to browser audio. Control playback across multiple rooms with per-room volume controls.
