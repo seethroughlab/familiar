@@ -22,6 +22,29 @@ Implementation:
 - **Context was wrong about that runner.** It said `flowers` "has run CI for the business before"
   on the strength of it. The evidence that does hold: `flowers` ran this organization's `vivid`
   CI until 2026-03-05.
+- **`familiar-android` was created 2026-12-05 and its first build ran on `flowers`**
+  (familiar-android#1). The `personal` group now admits only that repository, `ANDROID_RUNNER` is
+  set, and the `release` environment exists with deployments limited to `main`. GitHub's
+  documentation puts environments in private repositories on paid plans, but the organization's
+  Free plan created and enforced this one. The upload key is not in it yet.
+  - **Build times** for tests, lint and a debug build, one job each:
+
+    | Runner | Whole job | Gradle step |
+    |---|---|---|
+    | `flowers`, first run (JDK and SDK downloaded) | 2 min 19 s | |
+    | `flowers`, warm | 35 s | 17 s |
+    | `ubuntu-24.04`, hosted, cold Gradle cache | 3 min 56 s | 3 min 36 s |
+
+    The hosted run was made by deleting `ANDROID_RUNNER` for one dispatch, which also showed the
+    fallback in point 2 working.
+  - **Two Windows traps, both fixed in the workflow** (point 4). The runner, as a service, finds
+    `C:\Windows\System32\bash.exe` before Git's bash: that is WSL's launcher, which fails with no
+    distribution installed. A first step adds Git's `bin` to `GITHUB_PATH`. A `.path` file in the
+    runner's folder does not help; the Windows service ignores it. Second, `yes | sdkmanager`
+    fails under `pipefail` when `yes` gets a broken pipe.
+  - **The workflow installs its own JDK and SDK packages**, so `flowers` needs no setup beyond the
+    runner. It accepts only the licence those packages need, the Android SDK License, not every
+    licence `sdkmanager --licenses` offers.
 
 Supersedes point 4 of [ADR-0185](ADR-0185-the-android-player-is-distributed-through-google-play.md)
 for pull request and branch builds only. Release builds stay as ADR-0185 decided them.
