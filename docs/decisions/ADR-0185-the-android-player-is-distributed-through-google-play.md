@@ -6,6 +6,20 @@ Date: 2026-12-05
 
 Implementation:
 - **Accepted 2026-12-05**, as written.
+- **The app is free**, decided 2026-12-05. Play does not let a free app become paid later, which
+  suits it.
+- **Organization account created 2026-12-05**, owned by the business's Workspace account, under the
+  developer name "See-Through Lab". Learned creating it:
+  - **An organization account needs a Google payments profile even for a free app.** Play uses it
+    to verify the organization: the legal name, the address and the D-U-N-S number. The business's
+    existing Workspace profile was reused, and the D-U-N-S number was added to it.
+  - **"Verify your identity" asks for an organization document first**: an IRS letter confirming
+    the EIN, a state certificate of registration, or similar, matching the name and address that
+    D&B holds. D&B's address had been updated in November 2026, but no government record had yet.
+    The document waits on an IRS address change, a matter of weeks. Developer verification
+    therefore gates the first upload, not the code.
+  - **Not known yet: whether the 12-tester closed test applies.** Play Console shows nothing about
+    it until verification is complete.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) and
 [ADR-0184](ADR-0184-the-android-player-is-kotlin-and-compose-in-its-own-repository.md)
