@@ -15,6 +15,8 @@ every profile. Once a token exists, changing or clearing it requires presenting 
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
@@ -123,6 +125,20 @@ async def revoke_token(request: Request) -> TokenStatus:
     return TokenStatus(configured=False)
 
 
+class PairingAddress(BaseModel):
+    """An address a pairing link may carry after the page's own (ADR-0187)."""
+
+    #: `scheme://host:port`.
+    url: str
+    #: `lan`: this machine's own address; `reached`: a request with the token asked for it;
+    #: `owner`: added by hand.
+    source: Literal["lan", "reached", "owner"]
+
+
+class PairingAddressRequest(BaseModel):
+    url: str
+
+
 class PairingInfo(BaseModel):
     """What a pairing link carries (ADR-0134 point 5), for the web admin to render as a QR code.
 
@@ -141,6 +157,9 @@ class PairingInfo(BaseModel):
     #: This machine's LAN addresses, private ranges first.
     addresses: list[str]
     header: str = TOKEN_HEADER
+    #: Further addresses for the link, in ADR-0187 point 2's order. Outside a container the LAN
+    #: addresses come first (with `port`); inside one they are the container's and left out.
+    alternates: list[PairingAddress] = []
 
 
 @router.get("/pairing", response_model=PairingInfo)
@@ -164,13 +183,66 @@ async def get_pairing(request: Request) -> PairingInfo:
         raise AuthenticationError()
 
     identity = get_server_identity()
+    addresses = lan_addresses()
     return PairingInfo(
         server_id=identity.server_id,
         server_name=identity.server_name,
         token=token,
         port=env_settings.advertise_port,
-        addresses=lan_addresses(),
+        addresses=addresses,
+        alternates=_alternates(addresses, env_settings.advertise_port),
     )
+
+
+def _alternates(addresses: list[str], port: int | None) -> list[PairingAddress]:
+    from app.api.routes.health import is_running_in_docker
+    from app.services import pairing_addresses
+
+    # In a container these are the container's own addresses, which nothing outside can use; a
+    # server that is not advertising has no LAN listener port to name either.
+    lan = [] if is_running_in_docker() or port is None else [f"http://{a}:{port}" for a in addresses]
+    return [PairingAddress(url=a.url, source=a.source) for a in pairing_addresses.alternates(lan)]
+
+
+def _require_pairing_token(request: Request) -> None:
+    from app.api.exceptions import AuthenticationError, ConflictError
+
+    if not get_app_settings_service().get().access_token:
+        raise ConflictError(
+            "This server has no token to pair with",
+            detail="Create a server token first: pairing gives a device that token.",
+        )
+    if not _authorised(request):
+        raise AuthenticationError()
+
+
+@router.post("/pairing/addresses", response_model=list[PairingAddress])
+async def add_pairing_address(request: Request, body: PairingAddressRequest) -> list[PairingAddress]:
+    """Add an address pairing links carry (ADR-0187 point 2.4). Returns the addresses now carried."""
+    from app.api.exceptions import ValidationError
+    from app.config import settings as env_settings
+    from app.services import pairing_addresses
+    from app.services.server_identity import lan_addresses
+
+    _require_pairing_token(request)
+    if pairing_addresses.add(body.url) is None:
+        raise ValidationError(
+            "Not an address a phone can use",
+            detail="Give it as http://host:port or https://host:port, with nothing after the port.",
+        )
+    return _alternates(lan_addresses(), env_settings.advertise_port)
+
+
+@router.delete("/pairing/addresses", response_model=list[PairingAddress])
+async def remove_pairing_address(request: Request, url: str) -> list[PairingAddress]:
+    """Stop pairing links carrying an address. A recorded one returns if it is used again."""
+    from app.config import settings as env_settings
+    from app.services import pairing_addresses
+    from app.services.server_identity import lan_addresses
+
+    _require_pairing_token(request)
+    pairing_addresses.remove(url)
+    return _alternates(lan_addresses(), env_settings.advertise_port)
 
 
 class MediaCookieStatus(BaseModel):

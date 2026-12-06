@@ -31,7 +31,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +163,13 @@ class AppSettings(BaseModel):
     # the host name is used.
     server_id: str | None = None
     server_name: str | None = None
+
+    # Where a phone can reach this server, for the pairing link (ADR-0187 point 2). `pairing_reached_at`
+    # is recorded by `app/services/pairing_addresses.py` from requests that carried the token, each
+    # `{"url": "http://10.0.0.130:4400", "last_seen": "<ISO time>"}`; `pairing_addresses` are the ones
+    # the owner added in Server → Access. Addresses only, never a credential.
+    pairing_reached_at: list[dict[str, str]] = Field(default_factory=list)
+    pairing_addresses: list[str] = Field(default_factory=list)
 
     # Whether this library's first import has finished. Until it has, newly found files are
     # active on arrival rather than pending review: review exists to vet *additions* to a library

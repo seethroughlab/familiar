@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Smartphone } from 'lucide-react';
+import { Loader2, Smartphone, X } from 'lucide-react';
 import QRCode from 'qrcode';
-import { buildPairingLink, pairingApi, pairingHost } from '../../api';
+import { buildPairingLink, pairingAlternates, pairingApi, pairingHost, targetUrl } from '../../api';
 import { setServerToken } from '../../api/base';
 import { queryKeys } from '../../api/queryKeys';
 
@@ -14,7 +14,14 @@ import { queryKeys } from '../../api/queryKeys';
  * server's id. A server with no token has nothing to pair with, so the first thing offered is
  * creating one. Creating it also stores it here, because the gate turns on the moment a token
  * exists, and this page must not lock itself out.
+ *
+ * The code also carries the server's other addresses (ADR-0187): the ones requests with the token
+ * have reached it at, and any added here. The phone tries them all, so a code shown on a page
+ * opened over Tailscale still pairs a phone on home Wi-Fi. They are listed, because the owner
+ * should see what the code holds, and each can be removed.
  */
+const SOURCE_LABEL = { lan: 'this computer', reached: 'used before', owner: 'added here' } as const;
+
 export function PairDevicePanel() {
   const queryClient = useQueryClient();
   const [qr, setQr] = useState<string | null>(null);
@@ -40,8 +47,21 @@ export function PairDevicePanel() {
     },
   });
 
+  const [newAddress, setNewAddress] = useState('');
+  const refreshInfo = () => queryClient.invalidateQueries({ queryKey: queryKeys.pairing.info });
+  const addAddress = useMutation({
+    mutationFn: pairingApi.addAddress,
+    onSuccess: async () => {
+      setNewAddress('');
+      await refreshInfo();
+    },
+  });
+  const removeAddress = useMutation({ mutationFn: pairingApi.removeAddress, onSuccess: refreshInfo });
+
   const target = info ? pairingHost(info, window.location) : null;
-  const link = info && target ? buildPairingLink(info, target) : null;
+  const alternates = info && target ? pairingAlternates(info, target) : [];
+  const link = info && target ? buildPairingLink(info, target, alternates) : null;
+  const sourceOf = (url: string) => info?.alternates?.find((a) => a.url === url)?.source;
 
   useEffect(() => {
     if (!link) {
@@ -64,7 +84,7 @@ export function PairDevicePanel() {
         <div>
           <h4 className="font-medium text-white">Pair a Device</h4>
           <p className="text-sm text-zinc-400">
-            Scan this with Familiar on your iPhone to connect it to this server.
+            Scan this with Familiar on your phone to connect it to this server.
           </p>
         </div>
       </div>
@@ -130,6 +150,63 @@ export function PairDevicePanel() {
             <p>
               <span className="text-zinc-400">Address</span> {target.host}:{target.port}
             </p>
+            <div>
+              <p className="text-zinc-400">Also tried by the phone</p>
+              {alternates.length === 0 && (
+                <p className="text-zinc-500">
+                  None yet. A device that connects with the token adds the address it used.
+                </p>
+              )}
+              <ul className="space-y-1">
+                {alternates.map((alt) => {
+                  const url = targetUrl(alt);
+                  const source = sourceOf(url);
+                  return (
+                    <li key={url} className="flex items-center gap-2">
+                      <span className="break-all">{url}</span>
+                      {source && <span className="text-xs text-zinc-500">{SOURCE_LABEL[source]}</span>}
+                      {source && source !== 'lan' && (
+                        <button
+                          onClick={() => removeAddress.mutate(url)}
+                          disabled={removeAddress.isPending}
+                          aria-label={`Remove ${url}`}
+                          className="text-zinc-500 hover:text-white"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <form
+                className="flex gap-2 mt-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newAddress.trim()) addAddress.mutate(newAddress.trim());
+                }}
+              >
+                <input
+                  value={newAddress}
+                  onChange={(e) => setNewAddress(e.target.value)}
+                  placeholder="http://192.168.1.20:4400"
+                  aria-label="Add an address"
+                  className="min-w-0 flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-sm text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={addAddress.isPending || !newAddress.trim()}
+                  className="px-3 py-1 bg-zinc-700 hover:bg-zinc-600 disabled:opacity-50 text-white text-sm rounded"
+                >
+                  Add
+                </button>
+              </form>
+              {addAddress.isError && (
+                <p className="text-sm text-danger">
+                  That is not an address a phone can use. Give it as http://host:port.
+                </p>
+              )}
+            </div>
             <p className="text-zinc-400">
               The code contains the server token. Show it only to devices you want to have full
               access.
