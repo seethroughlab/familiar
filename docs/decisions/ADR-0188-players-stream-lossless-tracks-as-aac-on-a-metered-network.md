@@ -1,6 +1,6 @@
 # ADR-0188: Players Stream Lossless Tracks as AAC on a Metered Network
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-06
 

@@ -1,6 +1,6 @@
 # ADR-0189: An AAC Encode Starts Before the Player Asks for It
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-06
 
