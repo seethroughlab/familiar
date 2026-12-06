@@ -4975,6 +4975,32 @@ export type OutputResponse = {
 export type OutputType = 'browser' | 'sonos' | 'airplay' | 'chromecast' | 'upnp';
 
 /**
+ * PairingAddress
+ *
+ * An address a pairing link may carry after the page's own (ADR-0187).
+ */
+export type PairingAddress = {
+    /**
+     * Source
+     */
+    source: 'lan' | 'reached' | 'owner';
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * PairingAddressRequest
+ */
+export type PairingAddressRequest = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * PairingInfo
  *
  * What a pairing link carries (ADR-0134 point 5), for the web admin to render as a QR code.
@@ -4989,6 +5015,10 @@ export type PairingInfo = {
      * Addresses
      */
     addresses: Array<string>;
+    /**
+     * Alternates
+     */
+    alternates?: Array<PairingAddress>;
     /**
      * Header
      */
@@ -9738,6 +9768,97 @@ export type AuthGetPairingResponses = {
 };
 
 export type AuthGetPairingResponse = AuthGetPairingResponses[keyof AuthGetPairingResponses];
+
+export type AuthRemovePairingAddressData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Url
+         */
+        url: string;
+    };
+    url: '/api/v1/auth/pairing/addresses';
+};
+
+export type AuthRemovePairingAddressErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type AuthRemovePairingAddressError = AuthRemovePairingAddressErrors[keyof AuthRemovePairingAddressErrors];
+
+export type AuthRemovePairingAddressResponses = {
+    /**
+     * Response Auth Remove Pairing Address
+     *
+     * Successful Response
+     */
+    200: Array<PairingAddress>;
+};
+
+export type AuthRemovePairingAddressResponse = AuthRemovePairingAddressResponses[keyof AuthRemovePairingAddressResponses];
+
+export type AuthAddPairingAddressData = {
+    body: PairingAddressRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/pairing/addresses';
+};
+
+export type AuthAddPairingAddressErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type AuthAddPairingAddressError = AuthAddPairingAddressErrors[keyof AuthAddPairingAddressErrors];
+
+export type AuthAddPairingAddressResponses = {
+    /**
+     * Response Auth Add Pairing Address
+     *
+     * Successful Response
+     */
+    200: Array<PairingAddress>;
+};
+
+export type AuthAddPairingAddressResponse = AuthAddPairingAddressResponses[keyof AuthAddPairingAddressResponses];
 
 export type AuthRevokeTokenData = {
     body?: never;
