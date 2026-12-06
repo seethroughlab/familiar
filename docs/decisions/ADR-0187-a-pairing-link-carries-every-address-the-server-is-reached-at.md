@@ -21,6 +21,11 @@ Implementation:
   That address, or the web admin's setting of the same name, is now the first `lan` address
   (point 2.2), in a container too. An install started with `docker compose` directly, without
   `start.sh`, has it only if the owner set it, and otherwise relies on 2.3 and 2.4.
+- **Proven on a phone 2026-12-06.** The Galaxy A12 (Android 12, on home Wi-Fi, without Tailscale)
+  scanned a code from the admin opened over Tailscale. That code's `host` was the Tailscale name,
+  which the phone cannot reach, and its first `alt` was `http://10.0.0.130:4400`. The phone paired
+  at `http://10.0.0.130:4400`: the failure in Context, fixed without touching the browser.
+  The Apple apps' half (familiar-apple#278) has not been tried on a device yet.
 
 Extends [ADR-0134](ADR-0134-clients-pair-with-a-server.md) point 5
 
