@@ -28,7 +28,9 @@ from urllib.parse import urlsplit
 
 from starlette.types import Scope
 
-from app.services.app_settings import get_app_settings_service
+# Looked up through the module on each call, not bound here: a binding taken at import time keeps
+# whatever the function was when this module was first imported, a test's stub included.
+from app.services import app_settings
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +133,7 @@ def record(scope: Scope) -> None:
 
 
 def _remember(url: str, when: datetime) -> None:
-    service = get_app_settings_service()
+    service = app_settings.get_app_settings_service()
     entries = [e for e in service.get().pairing_reached_at if e.get("url") != url]
     entries.insert(0, {"url": url, "last_seen": when.isoformat()})
     service.update(pairing_reached_at=_pruned(entries, when))
@@ -155,7 +157,7 @@ def alternates(lan: list[str]) -> list[PairingAddress]:
 
     `lan` is already `scheme://host:port`, and empty inside a container: only the route knows that.
     """
-    settings = get_app_settings_service().get()
+    settings = app_settings.get_app_settings_service().get()
     reached = [e["url"] for e in _pruned(list(settings.pairing_reached_at), datetime.now(UTC))]
     found: list[PairingAddress] = []
     seen: set[str] = set()
@@ -173,7 +175,7 @@ def add(value: str) -> str | None:
     url = normalise(value)
     if url is None:
         return None
-    service = get_app_settings_service()
+    service = app_settings.get_app_settings_service()
     owned = [u for u in service.get().pairing_addresses if u != url]
     service.update(pairing_addresses=[*owned, url][-MAX_ADDRESSES:])
     return url
@@ -182,7 +184,7 @@ def add(value: str) -> str | None:
 def remove(value: str) -> None:
     """Take an address out, wherever it came from. A recorded one returns if it is used again."""
     url = normalise(value) or value
-    service = get_app_settings_service()
+    service = app_settings.get_app_settings_service()
     settings = service.get()
     service.update(
         pairing_addresses=[u for u in settings.pairing_addresses if u != url],

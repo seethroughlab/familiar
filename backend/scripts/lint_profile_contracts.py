@@ -72,6 +72,10 @@ ALLOWLISTED_FUNCTIONS = {
     # not anything a listener's profile owns.
     ("auth", "issue_media_cookie"),
     ("auth", "clear_media_cookie"),
+    # The addresses a pairing link carries (ADR-0187) are server configuration too, and these
+    # routes check the token, as issue_token does.
+    ("auth", "add_pairing_address"),
+    ("auth", "remove_pairing_address"),
     # Ambient (ADR-0106). Both are POSTs because they carry a body, not because they mutate
     # anything: they rank the library against a track and return the result. There is no profile
     # state to protect, and `AMBIENT`'s `taste_weight` and `max_negative_penalty` are both 0, so a
