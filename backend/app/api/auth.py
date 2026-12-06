@@ -273,6 +273,10 @@ class TokenAuthMiddleware:
             return
 
         if token_matches(extract_token(scope), configured):
+            # Where this holder of the token reached the server, for pairing links (ADR-0187).
+            from app.services import pairing_addresses
+
+            pairing_addresses.record(scope)
             await self.app(scope, receive, send)
             return
 

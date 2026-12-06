@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { getServerToken, initServerToken, setServerToken } from '../base';
-import { buildPairingLink, pairingHost } from '../pairing';
+import { buildPairingLink, pairingAlternates, pairingHost } from '../pairing';
 
 /** ADR-0134 points 5 and 6: how a device is paired, and how the admin receives a token. */
 
@@ -87,3 +87,45 @@ describe('pairing link', () => {
     });
   });
 });
+
+describe('further addresses (ADR-0187)', () => {
+  const info = {
+    server_id: 'id-1',
+    server_name: 'NAS',
+    token: 'tok',
+    port: null,
+    addresses: ['172.17.0.2'],
+    alternates: [
+      { url: 'http://10.0.0.130:4400', source: 'reached' as const },
+      { url: 'https://nas.tailnet.ts.net:8443', source: 'reached' as const },
+      { url: 'http://127.0.0.1:4400', source: 'owner' as const },
+      { url: 'http://[fe80::1]:4400', source: 'owner' as const },
+    ],
+  };
+  const page = { hostname: 'nas.tailnet.ts.net', port: '8443', protocol: 'https:' };
+
+  it('carries the other addresses after the page, without repeating it or loopback', () => {
+    const target = pairingHost(info, page)!;
+    const alts = pairingAlternates(info, target);
+    expect(alts).toEqual([
+      { host: '10.0.0.130', port: 4400, scheme: 'http' },
+      { host: 'fe80::1', port: 4400, scheme: 'http' },
+    ]);
+    const params = new URL(buildPairingLink(info, target, alts).replace('familiar://', 'http://x/')).searchParams;
+    expect(params.get('host')).toBe('nas.tailnet.ts.net');
+    expect(params.getAll('alt')).toEqual(['http://10.0.0.130:4400', 'http://[fe80::1]:4400']);
+  });
+
+  it('writes no alt at all when there is nothing else, so the link is what it was', () => {
+    const link = buildPairingLink(info, { host: '10.0.0.130', port: 4400, scheme: 'http' });
+    expect(link).not.toContain('alt=');
+  });
+
+  it('carries at most eight', () => {
+    const many = {
+      alternates: Array.from({ length: 12 }, (_, i) => ({ url: `http://10.0.0.${i + 1}:4400`, source: 'owner' as const })),
+    };
+    expect(pairingAlternates(many, { host: 'nas', port: 4400, scheme: 'http' })).toHaveLength(8);
+  });
+});
+

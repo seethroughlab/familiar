@@ -6931,6 +6931,43 @@
         "title": "OutputType",
         "type": "string"
       },
+      "PairingAddress": {
+        "description": "An address a pairing link may carry after the page's own (ADR-0187).",
+        "properties": {
+          "source": {
+            "enum": [
+              "lan",
+              "reached",
+              "owner"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "source"
+        ],
+        "title": "PairingAddress",
+        "type": "object"
+      },
+      "PairingAddressRequest": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "PairingAddressRequest",
+        "type": "object"
+      },
       "PairingInfo": {
         "description": "What a pairing link carries (ADR-0134 point 5), for the web admin to render as a QR code.\n\nThe server does not build the link itself, because it does not know how the phone reaches it:\nbehind Docker its own addresses are the container's, and behind Tailscale the useful host is a\nname only the operator knows. The web admin knows the host it was loaded from and builds the link\nfrom that, falling back to `addresses` when that host is loopback.",
         "properties": {
@@ -6939,6 +6976,14 @@
               "type": "string"
             },
             "title": "Addresses",
+            "type": "array"
+          },
+          "alternates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PairingAddress"
+            },
+            "title": "Alternates",
             "type": "array"
           },
           "header": {
@@ -14253,6 +14298,177 @@
           }
         },
         "summary": "Get Pairing",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/pairing/addresses": {
+      "delete": {
+        "description": "Stop pairing links carrying an address. A recorded one returns if it is used again.",
+        "operationId": "auth_remove_pairing_address",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PairingAddress"
+                  },
+                  "title": "Response Auth Remove Pairing Address",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Remove Pairing Address",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "description": "Add an address pairing links carry (ADR-0187 point 2.4). Returns the addresses now carried.",
+        "operationId": "auth_add_pairing_address",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PairingAddress"
+                  },
+                  "title": "Response Auth Add Pairing Address",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Add Pairing Address",
         "tags": [
           "auth"
         ]
