@@ -24,165 +24,59 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# The generated surface is **read from the Swift client's own config**, not restated here.
-#
-# It used to be a hand-maintained set of tags, with a comment in each file claiming the other
-# enforced it. Nothing did: no code compared them, so the two could drift silently and the
-# guarantee existed only in prose. ADR-0031 made that worse by defining the surface a second way —
-# `operations:` as well as `tags:` — which this file's tag-shaped copy could not have expressed at
-# all. Reading the real config is the only version of this that cannot rot.
-#
-# Notes worth keeping about *what* is in there, since they explain the shape rather than restate it:
-#
-#   `library` stays whole despite mixing ~18 listening operations with ~17 management ones (import,
-#   dedup, scan, review). Tag granularity cannot express that split, and the cost of the extra 17
-#   was dead generated code rather than a defect — under ADR-0013 those 17 stop being dead, since
-#   the review surfaces need them.
-#
-#   `ambient` is present again, as of ADR-0106, and the history is worth keeping because it is the
-#   only tag here that has been removed and restored. ADR-0001 point 5 put ambient/generative mode
-#   out of native v1, so the tag was never generated; ADR-0077 then deleted the three routes
-#   themselves, having found they had no client left anywhere — `app/services/ambient` staying put
-#   behind five importers. **That was a judgement about the routes, not the capability**, and
-#   ADR-0077 said so. ADR-0106 amends ADR-0001 point 5 and ADR-0013 point 4 and brings all three
-#   back, unchanged in path, for a Mac client that now exists.
-#
-#   `outputs` is present as nine *operations* rather than as a tag. ADR-0077 deleted the nine zone
-#   operations that first forced that shape, but the shape survives them: of the fifteen that
-#   remain, six are still unwanted — registration and deletion, because discovery auto-registers
-#   what it finds, and the four per-protocol discover endpoints, because `discover_all` covers them
-#   (`discover/airplay` for ADR-0031 point 3's reason instead). The filter keys are a union, so
-#   naming the tag would re-admit all six.
-# The surface, vendored here — and cross-checked against the real config whenever it is reachable.
-#
-# The Swift client's `openapi-generator-config.yaml` is the source of truth, but it lives in the
-# *other* repository, which a CI checkout of this one does not have beside it. Reading it and
-# raising when absent would fail every build; reading it and defaulting when absent would pass
-# vacuously on a repo the lint had quietly stopped checking. Neither is acceptable, so both happen:
-# this copy is what the lint scopes on, and when the real config *is* reachable the two are compared
-# and a mismatch fails.
-#
-# The limitation, stated rather than left to be discovered: **the cross-check does not run in CI**,
-# because the Apple repo is not checked out there. It runs for anyone working with both repos side
-# by side, which is where the surface actually gets edited. A second checkout in the workflow would
-# close that gap.
-VENDORED_TAGS = {
-    "tracks",
-    "library",
-    # ADR-0073 split `library` and `tracks` along function. Six of the eight new tags join the
-    # generated surface here; `analysis`, `duplicates` and `identification` deliberately do not,
-    # because nothing in Swift has ever called them — which is what made the split free.
-    #
-    # The tag list grows while the *operation* count falls. Compare the count, not the list.
-    "map",
-    "ingest",
-    "discover",
-    "plays",
-    "metadata",
-    "visualizers",
-    "playlists",
-    "smart-playlists",
-    "profiles",
-    "favorites",
-    # Radio and offline ranking (ADR-0005, ADR-0006). Native clients consume these directly — the
-    # whole point of ADR-0006 is that they carry no ranking code.
-    #
-    # Three tags since ADR-0074 split `queue`, which named a session, a recommender and a manifest
-    # at once. All three stay generated: Swift calls the session and radio today, and ADR-0077
-    # point 4 kept the offline manifest precisely because ADR-0006 says its client is coming.
-    "playback-session",
-    "radio",
-    "offline",
-    # The fourth of that family, and the one it was all built from (ADR-0106). Mac-only at the
-    # client, like `music_map` and `videos` — but tags cannot express that, and the generated
-    # client is shared, so iOS compiles these three and does not yet call them.
-    "ambient",
-    # Management surfaces the Mac app gained (ADR-0013, generated per ADR-0014). Not on iOS, which
-    # ADR-0013 point 2 keeps on the listening path — but the generated client is shared by both
-    # targets, so iOS compiles these and never calls them.
-    "pending-review",
-    "proposed-changes",
-    "mixtapes",
-}
-
-# Casting (ADR-0031), by operation rather than by tag. The nine zone operations that originally
-# forced this are gone (ADR-0077); the tag still cannot be adopted whole, because six of the
-# fifteen remaining `outputs` operations are deliberately ungenerated. See the note above.
-VENDORED_OPERATIONS = {
-    # Music videos (ADR-0086 point 5), by operation for the same reason casting is: the `videos`
-    # tag also covers `videos_stream_video`, which stays hand-written because `AVPlayer` is the
-    # caller and range requests are what ADR-0007 point 8 excludes. The generator's filter keys are
-    # a union, so naming the tag would re-admit it. **Do not add `videos` to VENDORED_TAGS.**
-    "videos_list_videos",
-    "videos_search_videos",
-    "videos_get_video_status",
-    "videos_download_video",
-    "videos_delete_video",
-    "outputs_list_outputs",
-    "outputs_discover_all_outputs",
-    "outputs_get_output",
-    "outputs_play_to_output",
-    "outputs_pause_output",
-    "outputs_resume_output",
-    "outputs_stop_output",
-    "outputs_seek_output",
-    "outputs_set_output_volume",
-    # The contract handshake (ADR-0113), by operation because the `system` tag is the server's
-    # operational surface and the app wants exactly one call from it. Added to the Swift config on
-    # 2026-09-08 and missed here: CI never noticed, because the cross-check runs only with the Swift
-    # repo checked out beside this one, which the runner does not have.
-    "system_get_api_contract",
-    # Whether a newer server release exists (ADR-0178 point 5): the app reads the server's cached
-    # answer and never asks GitHub itself. Added to the Swift config in familiar-apple #273.
-    "system_get_update_status",
-}
-
-SWIFT_CLIENT_CONFIG = (
-    Path(__file__).resolve().parents[3]
-    / "familiar-apple"
-    / "Sources"
-    / "FamiliarAPI"
-    / "openapi-generator-config.yaml"
-)
+# The generated surface is read from `backend/openapi-surface.yaml`, beside the schema it filters
+# (ADR-0184 point 3). It used to be a copy of familiar-apple's generator config, compared with the
+# real one only when both repositories were checked out side by side, which CI never had; so twice
+# an operation was added there and missed here. With two clients generating the same operations,
+# the definition moved to this repository, and the clients now check themselves against it. The
+# history of what is in it, and why, is in that file's comments.
+SURFACE_FILE = Path(__file__).resolve().parent.parent / "openapi-surface.yaml"
 
 
-def surface_disagreement() -> str | None:
-    """Whether the vendored surface still matches the Swift client's config.
+def load_surface(path: Path = SURFACE_FILE) -> tuple[set[str], set[str]]:
+    """The generated surface's tags and operationIds."""
+    # PyYAML arrives with uvicorn[standard], a core dependency, so every install that can import
+    # the app has it.
+    import yaml
 
-    Returns a description of the difference, or None when they agree — or when the config is not
-    reachable, which is the ordinary CI case and not a failure.
+    document = yaml.safe_load(path.read_text()) or {}
+    tags = document.get("tags") or []
+    operations = document.get("operations") or []
+    for key, names in (("tags", tags), ("operations", operations)):
+        if not all(isinstance(name, str) for name in names):
+            raise ValueError(f"{path.name}: every entry under `{key}` must be a plain name")
+        if len(set(names)) != len(names):
+            raise ValueError(f"{path.name}: `{key}` lists a name twice")
+    return set(tags), set(operations)
+
+
+GENERATED_SURFACE, GENERATED_OPERATIONS = load_surface()
+
+
+def surface_names_missing(schema: dict[str, Any]) -> list[str]:
+    """Surface entries the schema does not have.
+
+    swift-openapi-generator fails the build on an unknown operationId, but nothing fails on an
+    unknown tag, and another client's generator may fail on neither. A misspelt or deleted name
+    would quietly generate nothing, so it is caught here, where the surface is defined.
     """
-    if not SWIFT_CLIENT_CONFIG.exists():
-        return None
-    try:
-        import yaml
-    except ImportError:  # pragma: no cover - yaml is a dev dependency
-        return None
-
-    config = yaml.safe_load(SWIFT_CLIENT_CONFIG.read_text()) or {}
-    document_filter = config.get("filter") or {}
-    tags = set(document_filter.get("tags") or [])
-    operations = set(document_filter.get("operations") or [])
-
-    problems = []
-    if tags != VENDORED_TAGS:
-        problems.append(f"tags — only here {sorted(VENDORED_TAGS - tags)}, only there {sorted(tags - VENDORED_TAGS)}")
-    if operations != VENDORED_OPERATIONS:
-        problems.append(
-            f"operations — only here {sorted(VENDORED_OPERATIONS - operations)}, "
-            f"only there {sorted(operations - VENDORED_OPERATIONS)}"
-        )
-    if not problems:
-        return None
-    return (
-        f"The generated surface here disagrees with {SWIFT_CLIENT_CONFIG}:\n    "
-        + "\n    ".join(problems)
-        + "\n  One was edited without the other; the Swift config is the source of truth."
-    )
-
-
-GENERATED_SURFACE = VENDORED_TAGS
-GENERATED_OPERATIONS = VENDORED_OPERATIONS
+    tags: set[str] = set()
+    operation_ids: set[str] = set()
+    for methods in schema.get("paths", {}).values():
+        for operation in methods.values():
+            if isinstance(operation, dict):
+                tags.update(operation.get("tags", []))
+                if operation_id := operation.get("operationId"):
+                    operation_ids.add(operation_id)
+    errors = [
+        f"{SURFACE_FILE.name}: tag `{t}` is on no operation"
+        for t in sorted(GENERATED_SURFACE - tags)
+    ]
+    errors += [
+        f"{SURFACE_FILE.name}: operation `{o}` is not in the schema"
+        for o in sorted(GENERATED_OPERATIONS - operation_ids)
+    ]
+    return errors
 
 
 # Operations that are BOTH allowlisted as untyped AND inside the generated surface.
@@ -346,10 +240,9 @@ def _success_response(operation: dict[str, Any]) -> dict[str, Any] | None:
 def lint_openapi(schema: dict[str, Any]) -> list[str]:
     errors: list[str] = []
 
-    # Before anything else: if both repos are present and their idea of the generated surface has
-    # diverged, everything below is scoped against the wrong list and its verdict is meaningless.
-    if disagreement := surface_disagreement():
-        errors.append(disagreement)
+    # Before anything else: a surface naming something the schema lacks scopes everything below
+    # against a list that is partly fiction.
+    errors.extend(surface_names_missing(schema))
     components = schema.get("components", {}).get("schemas", {})
 
     # ── ADR-0072: paths name resources, tags name functions ───────────────────────────────────
@@ -479,9 +372,7 @@ def lint_openapi(schema: dict[str, Any]) -> list[str]:
             # the one error shape a client would otherwise model is the one never sent.
             if in_scope:
                 responses = operation.get("responses") or {}
-                missing = [
-                    code for code in REQUIRED_ERROR_RESPONSES if code not in responses
-                ]
+                missing = [code for code in REQUIRED_ERROR_RESPONSES if code not in responses]
                 if missing:
                     errors.append(
                         f"{where}: does not declare {missing} — a generated client cannot "
@@ -504,16 +395,13 @@ def lint_openapi(schema: dict[str, Any]) -> list[str]:
                             "every error funnels through create_error_response"
                         )
 
-
             response = _success_response(operation)
             if response is None:
                 continue
             content = response.get("content") or {}
 
             declared_json = "application/json" in content
-            declared_binary = [
-                ct for ct in content if ct.startswith(NON_JSON_PREFIXES)
-            ]
+            declared_binary = [ct for ct in content if ct.startswith(NON_JSON_PREFIXES)]
             if declared_json and declared_binary:
                 errors.append(
                     f"{where}: declares application/json alongside {declared_binary} — "
@@ -598,8 +486,7 @@ def main() -> int:
     print(
         f"OpenAPI lint OK: {operations} operations validated "
         f"({len(GENERATED_SURFACE)} tags + {len(GENERATED_OPERATIONS)} operations in the "
-        f"generated surface, "
-        f"{'cross-checked against the Swift client' if SWIFT_CLIENT_CONFIG.exists() else 'vendored — the Swift client is not checked out beside this repo, so the cross-check did not run'}; "
+        f"generated surface, from {SURFACE_FILE.name}; "
         f"{len(ALLOWED_UNTYPED_OPERATIONS)} allowlisted for burn-down)"
     )
     return 0
