@@ -42,6 +42,11 @@ Implementation:
   server, browse the library, and stream with background playback and the system media controls
   (lock screen, notification, Bluetooth). Then, as later slices and roughly in this order:
   downloads, kept sync, crossfade, Android Auto and Ambient Mode.
+- **The shared surface file, 2026-12-05** (point 3, the second follow-up):
+  `backend/openapi-surface.yaml` (familiar#494). `lint_openapi.py` reads it, instead of a copy
+  compared with familiar-apple's config only when both repositories were side by side, and fails on
+  a tag or operationId the schema lacks. familiar-apple's `scripts/vendor-schema.sh` checks its
+  generator filter against the file, in CI as well.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
 [ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and
