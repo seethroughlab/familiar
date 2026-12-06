@@ -49,6 +49,22 @@ LYRICS_MISS_TTL_JITTER_SECONDS = 2 * 24 * 3600
 _transcode_locks: dict[tuple[UUID, str], asyncio.Lock] = {}
 _locks_lock = asyncio.Lock()
 
+#: Every cached file a track can have: one per target. `report-playback-error` clears them all
+#: (ADR-0188 point 5); before it, a damaged AAC encode was never cleared and was served forever.
+TRANSCODE_TARGETS: tuple[TranscodeTarget, ...] = (FLAC, AAC)
+
+#: ADR-0189 point 2: encodes nobody is waiting for run one at a time across the server, inside the
+#: encoder bound, so they never hold more than one of its slots and listeners keep the rest. Taken
+#: *before* an encoder slot, so a queue of background encodes waits here, not in the encoder's line.
+_background_encodes = asyncio.Semaphore(1)
+
+#: The tasks `prepare_streams` started. A task with no reference can be collected mid-run.
+_background_tasks: set[asyncio.Task[None]] = set()
+
+#: ADR-0189 point 1: a player prepares the next two tracks; four leaves room without inviting a
+#: client to warm a whole album.
+MAX_PREPARE = 4
+
 router = APIRouter()
 
 # Formats that browsers can't natively decode — need server-side transcoding
@@ -198,49 +214,148 @@ async def _get_or_transcode(
     seektable, MP4's moov), Content-Length, and range request support — fixing PTS errors
     during crossfade that occurred with the previous chunked-stream approach. It is also
     why ADR-0118 declined to stream an encode as it runs.
-
-    Uses per-(track, target) locking to prevent redundant concurrent transcodes.
     """
     from app.api.streaming import stream_file
 
+    try:
+        cached = await _ensure_encoded(track_id, file_path, target)
+    except RuntimeError:
+        raise TranscodeError(f"Failed to transcode {file_path.name}")
+    return await stream_file(cached, request, target.mime_type)
+
+
+def _cache_path(track_id: UUID, target: TranscodeTarget) -> Path:
+    return settings.transcode_cache_dir / f"{track_id}{target.cache_suffix}"
+
+
+def _is_fresh(cached: Path, source: Path) -> bool:
+    """A cache entry that exists, is not empty (a crash mid-write) and is not older than its source."""
+    try:
+        stat = cached.stat()
+    except FileNotFoundError:
+        return False
+    return stat.st_size > 0 and source.stat().st_mtime <= stat.st_mtime
+
+
+async def _ensure_encoded(
+    track_id: UUID, file_path: Path, target: TranscodeTarget, *, background: bool = False
+) -> Path:
+    """The cached ``target`` of a track, encoding it first if it is missing or stale.
+
+    One encode per (track, target) at a time: a second caller waits on the first's lock and then
+    finds the file fresh. That is how a listener asking for a track being prepared (ADR-0189) waits
+    for that encode rather than starting another. Raises ``RuntimeError`` if ffmpeg fails.
+    """
     cache_dir = settings.transcode_cache_dir
     cache_dir.mkdir(parents=True, exist_ok=True)
-    cached = cache_dir / f"{track_id}{target.cache_suffix}"
+    cached = _cache_path(track_id, target)
 
-    # Acquire per-(track, target) lock to prevent redundant concurrent transcodes
     key = (track_id, target.name)
     async with _locks_lock:
         if key not in _transcode_locks:
             _transcode_locks[key] = asyncio.Lock()
         lock = _transcode_locks[key]
 
-    async with lock:
-        # Re-transcode if source is newer or cache doesn't exist
-        needs_transcode = not cached.exists() or file_path.stat().st_mtime > cached.stat().st_mtime
-        # Also re-transcode if cached file is empty (corrupt from prior crash)
-        if not needs_transcode and cached.stat().st_size == 0:
-            cached.unlink(missing_ok=True)
-            needs_transcode = True
-
-        if needs_transcode:
-            # The encoder bound wraps the ffmpeg run only — not the lock, not the serve — so a
-            # cache hit never waits on it and a waiter for the same track holds no encoder slot.
-            await encoder_limiter.acquire()
-            try:
-                await transcode_to_file(file_path, cached, target)
-            except RuntimeError:
-                logger.exception("Transcode failed: track_id=%s path=%s", track_id, file_path)
+    try:
+        async with lock:
+            if not _is_fresh(cached, file_path):
                 cached.unlink(missing_ok=True)
-                raise TranscodeError(f"Failed to transcode {file_path.name}")
-            finally:
-                encoder_limiter.release()
+                # The encoder bound wraps the ffmpeg run only — not the lock, not the serve — so a
+                # cache hit never waits on it and a waiter for the same track holds no encoder slot.
+                if background:
+                    await _background_encodes.acquire()
+                try:
+                    await encoder_limiter.acquire()
+                    try:
+                        await transcode_to_file(file_path, cached, target)
+                    except RuntimeError:
+                        logger.exception("Transcode failed: track_id=%s path=%s", track_id, file_path)
+                        cached.unlink(missing_ok=True)
+                        raise
+                    finally:
+                        encoder_limiter.release()
+                finally:
+                    if background:
+                        _background_encodes.release()
+    finally:
+        # Clean up lock if no one else is waiting
+        async with _locks_lock:
+            if key in _transcode_locks and not lock.locked():
+                del _transcode_locks[key]
 
-    # Clean up lock if no one else is waiting
-    async with _locks_lock:
-        if key in _transcode_locks and not lock.locked():
-            del _transcode_locks[key]
+    return cached
 
-    return await stream_file(cached, request, target.mime_type)
+
+class PrepareStreamsRequest(BaseModel):
+    """Tracks a player expects to play next, to have their encodes ready (ADR-0189)."""
+
+    track_ids: list[UUID] = Field(..., min_length=1, max_length=MAX_PREPARE)
+    format: Literal["aac"] = Field(
+        ..., description="The format the player will ask `/stream` for. Only `aac` is encoded."
+    )
+
+
+class PrepareStreamsResponse(BaseModel):
+    """What the server started encoding. Informational: a player need not read it."""
+
+    started: list[UUID] = Field(
+        ...,
+        description=(
+            "Tracks whose encode began now. Lossy, already cached, already encoding and unknown "
+            "tracks are left out: they need nothing."
+        ),
+    )
+
+
+@router.post("/stream/prepare", tags=["tracks"], status_code=202, response_model=PrepareStreamsResponse)
+async def prepare_streams(db: DbSession, body: PrepareStreamsRequest) -> PrepareStreamsResponse:
+    """Encode tracks a player is about to ask for, so `/stream?format=aac` answers from the cache.
+
+    ADR-0189. Answers at once; the encodes run in the background, one at a time across the server,
+    so preparing never takes an encoder slot from a listener who is waiting.
+    """
+    from sqlalchemy import select
+
+    wanted = list(dict.fromkeys(body.track_ids))
+    rows = (
+        await db.execute(
+            select(Track.id, Track.file_path, Track.codec).where(Track.id.in_(wanted), Track.active_filter())
+        )
+    ).all()
+    await release_connection(db)
+
+    found = {row.id: row for row in rows}
+    started: list[UUID] = []
+    for track_id in wanted:
+        row = found.get(track_id)
+        if row is None:
+            continue
+        file_path = Path(row.file_path)
+        if not file_path.exists() or not is_lossless_source(file_path.suffix, row.codec):
+            continue
+        if _is_fresh(_cache_path(track_id, AAC), file_path):
+            continue
+        existing = _transcode_locks.get((track_id, AAC.name))
+        if existing is not None and existing.locked():
+            continue
+        task = asyncio.create_task(_prepare_one(track_id, file_path))
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
+        started.append(track_id)
+
+    if started:
+        logger.info("Preparing %d AAC encode(s) ahead of playback", len(started))
+    return PrepareStreamsResponse(started=started)
+
+
+async def _prepare_one(track_id: UUID, file_path: Path) -> None:
+    try:
+        await _ensure_encoded(track_id, file_path, AAC, background=True)
+    except RuntimeError:
+        # Logged in `_ensure_encoded`. Nobody is waiting; the player's own request will try again.
+        pass
+    except Exception:
+        logger.exception("Preparing track_id=%s failed", track_id)
 
 
 class PlaybackErrorResponse(BaseModel):
@@ -259,7 +374,8 @@ async def report_playback_error(
 ) -> PlaybackErrorResponse:
     """Report a client-side playback/decode error for a track.
 
-    Auto-repair has been removed. Returns a skip status.
+    Clears every cached encode of the track (ADR-0188 point 5), since a damaged one is served until
+    it is: `retry` if anything was cleared, so playing again re-encodes, and `skip` otherwise.
     """
     from sqlalchemy import select
 
@@ -274,13 +390,14 @@ async def report_playback_error(
     if not file_path.exists():
         raise NotFoundError("Audio file not found")
 
-    # Clear transcode cache if it exists — may be corrupt
-    cache_file = settings.transcode_cache_dir / f"{track_id}.flac"
+    # Clear every cached encode of the track — any of them may be the damaged one (ADR-0188 pt 5)
     cache_cleared = False
-    if cache_file.exists():
-        cache_file.unlink(missing_ok=True)
-        cache_cleared = True
-        logger.info("Cleared transcode cache for track %s (%s)", track.title, file_path.name)
+    for target in TRANSCODE_TARGETS:
+        cache_file = _cache_path(track_id, target)
+        if cache_file.exists():
+            cache_file.unlink(missing_ok=True)
+            cache_cleared = True
+            logger.info("Cleared %s transcode cache for track %s (%s)", target.name, track.title, file_path.name)
 
     if cache_cleared:
         logger.info("Playback error reported for track %s (%s) — cache cleared, retry may help", track.title, file_path.name)

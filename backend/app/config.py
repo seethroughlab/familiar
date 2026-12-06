@@ -283,6 +283,7 @@ SERVER_CAPABILITIES: tuple[str, ...] = (
     "media.credentials",
     "discover.whats_new",  # ADR-0179: GET/POST /library/discover/whats-new
     "discover.whats_new_digest",  # ADR-0182: POST /library/discover/whats-new/digest-claim
+    "stream.prepare",  # ADR-0189: POST /tracks/stream/prepare
 )
 
 # Per-phase analysis version constants
