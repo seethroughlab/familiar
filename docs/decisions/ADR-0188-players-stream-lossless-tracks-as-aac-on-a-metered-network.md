@@ -4,6 +4,16 @@ Status: accepted
 
 Date: 2026-12-06
 
+Implementation:
+- **Point 5, server, 2026-12-06 (familiar#497).** `report-playback-error` clears every cached
+  encode of the track (`TRANSCODE_TARGETS` in `routes/tracks/streaming.py`). The test for a
+  damaged `.aac.m4a` failed on the old code. Deployed to the NAS the same day.
+- **Points 1 to 3, Android, before this record (familiar-android#4).** Checked on a phone: with the
+  home Wi-Fi marked metered, a track from a FLAC album played through the AAC decoder, and the
+  next one played through the FLAC decoder once the Wi-Fi was unmetered. Point 4 does not arise
+  on Android, which has no play cache yet.
+- **Not yet:** the Apple player (points 1 to 4).
+
 Extends [ADR-0118](ADR-0118-a-phone-downloads-lossless-tracks-as-aac.md)
 
 Proposed with [ADR-0189](ADR-0189-an-aac-encode-starts-before-the-player-asks-for-it.md), which makes
