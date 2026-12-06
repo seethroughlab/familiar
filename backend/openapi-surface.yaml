@@ -1,0 +1,85 @@
+# The generated client surface: which operations of `openapi.json` the native clients generate
+# (ADR-0007, ADR-0184 point 3).
+#
+# **This file is the source of truth.** It used to be familiar-apple's
+# `Sources/FamiliarAPI/openapi-generator-config.yaml`, with `scripts/lint_openapi.py` keeping a copy
+# it could compare only when both repositories sat side by side, which CI never had. With a second
+# client (familiar-android) generating the same operations, the definition moved here, beside the
+# schema it filters. Now:
+#
+#   - `scripts/lint_openapi.py` scopes itself to this file, and fails on a name the schema lacks;
+#   - familiar-apple's `scripts/vendor-schema.sh` checks its generator config's `filter:` against it;
+#   - familiar-android's generator reads the same names.
+#
+# Change it here first, then in each client. The two keys are a union: an operation is in the
+# surface if its tag is listed or its operationId is.
+#
+# Everything absent is absent on purpose. Management surfaces stay web-only (ADR-0002).
+
+tags:
+  - tracks
+  - library
+  # ADR-0073 split `library` and `tracks` along function. Six of the eight new tags are here;
+  # `analysis`, `duplicates` and `identification` are deliberately absent, because no client has
+  # ever called them. The tag list grows while the operation count falls: compare the count.
+  #
+  # `library` stays whole despite mixing listening operations with management ones (import, dedup,
+  # scan, review). Tags cannot express that split; ADR-0013 then gave the management half a caller.
+  - map
+  - ingest
+  - discover
+  - plays
+  - metadata
+  - visualizers
+  - playlists
+  - smart-playlists
+  - profiles
+  - favorites
+  # ADR-0074 split `queue`, which named a session, a recommender and an offline manifest at once.
+  # All three stay generated; ADR-0077 point 4 kept the offline manifest because ADR-0006 says its
+  # consumer is coming.
+  - playback-session
+  - radio
+  - offline
+  # The engine the other three were built from (ADR-0106). It has been out and come back: ADR-0001
+  # point 5 and ADR-0013 point 4 put ambient mode outside v1, ADR-0077 deleted the routes as having
+  # no client, and ADR-0106 restored them at their original paths for the Mac (ADR-0107). That was a
+  # judgement about the routes, not the capability. Mac-only at the client, which a tag cannot say.
+  - ambient
+  # Management surfaces the Mac gained (ADR-0013, generated per ADR-0014). Not used on iOS.
+  - pending-review
+  - proposed-changes
+  - mixtapes
+
+operations:
+  # The compatibility handshake (ADR-0113). By operation: `system` also covers the health probe and
+  # a diagnostics page, which are not a client's business.
+  - system_get_api_contract
+  # Whether a newer server release exists (ADR-0178 point 5). The client reads the server's cached
+  # answer and never asks GitHub itself.
+  - system_get_update_status
+
+  # Music videos (ADR-0086 point 5), by operation: the `videos` tag also covers
+  # `videos_stream_video`, which stays hand-written because the platform player is the caller and
+  # range requests are what ADR-0007 point 8 excludes. **Do not add `videos` to `tags`.**
+  - videos_list_videos
+  - videos_search_videos
+  - videos_get_video_status
+  - videos_download_video
+  - videos_delete_video
+
+  # Casting (ADR-0031), by operation. **Do not add `outputs` to `tags`**: six of its fifteen
+  # operations are unwanted. Registration and deletion, because discovery auto-registers; the four
+  # per-protocol discover endpoints, because `discover_all` covers them. `discover/airplay` also
+  # because ADR-0031 point 3 leaves AirPlay to the OS route picker, and a WiiM answers both
+  # protocols, so admitting it would offer one speaker twice. ADR-0077 deleted the nine zone
+  # operations that first forced this shape.
+  - outputs_list_outputs
+  - outputs_discover_all_outputs
+  - outputs_get_output
+  - outputs_play_to_output
+  - outputs_pause_output
+  - outputs_resume_output
+  - outputs_stop_output
+  - outputs_seek_output
+  - outputs_set_output_volume
