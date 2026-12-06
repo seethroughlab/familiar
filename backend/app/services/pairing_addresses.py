@@ -26,6 +26,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlsplit
 
+from starlette.types import Scope
+
 from app.services.app_settings import get_app_settings_service
 
 logger = logging.getLogger(__name__)
@@ -87,14 +89,14 @@ def normalise(value: str) -> str | None:
     return f"{scheme}://{authority}:{port}"
 
 
-def _header(scope: dict, name: bytes) -> str | None:
+def _header(scope: Scope, name: bytes) -> str | None:
     for raw_name, raw_value in scope.get("headers", []):
         if raw_name.lower() == name:
             return raw_value.decode("latin-1").split(",")[0].strip() or None
     return None
 
 
-def address_of(scope: dict) -> str | None:
+def address_of(scope: Scope) -> str | None:
     """The address a request asked for, as `scheme://host:port`, or None if it says nothing useful.
 
     A proxy's `X-Forwarded-Host`/`X-Forwarded-Proto` win over `Host` and the connection's own scheme:
@@ -111,7 +113,7 @@ def address_of(scope: dict) -> str | None:
     return url
 
 
-def record(scope: dict) -> None:
+def record(scope: Scope) -> None:
     """Remember the address an authenticated request asked for. Never raises."""
     try:
         url = address_of(scope)
