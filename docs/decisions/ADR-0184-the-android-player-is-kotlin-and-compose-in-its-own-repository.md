@@ -47,6 +47,36 @@ Implementation:
   compared with familiar-apple's config only when both repositories were side by side, and fails on
   a tag or operationId the schema lacks. familiar-apple's `scripts/vendor-schema.sh` checks its
   generator filter against the file, in CI as well.
+- **The first release's scope was built 2026-12-06** (familiar-android #2 to #5) and checked on a
+  Galaxy A12 (Android 12) against the NAS.
+  - **Connect** (#2): the generated client, a setup flow with ported rules (`PairingLink`, with
+    ADR-0187's `alt` addresses), a Bonjour browser, and scanning the pairing code in the app.
+  - **Browse** (#3): artists, albums, an artist's albums and an album's tracks, with covers.
+    Names containing `/` (79 artists and 61 albums on the NAS) cannot be addressed by the path
+    endpoints, so these fall back to the query-parameter ones.
+  - **Play** (#4): a Media3 `MediaSessionService` with audio focus, becoming-noisy, the
+    notification and lock-screen controls, and media buttons. The covers and streams send the
+    token only to the server's origin (ADR-0176 point 4), through a network interceptor that is
+    checked again on each redirect.
+  - **Listening reports** (#4, ADR-0004): played and skipped events, queued on disk. Ported:
+    `ListeningEventQueue` and `PlaybackReport`, with their tests.
+  - **Resume** (#4): a two-file session store ported from `PlaybackSessionStore`, and
+    `onPlaybackResumption`.
+  - **Smaller streams on a metered network** (#4 and #5): built before
+    [ADR-0188](ADR-0188-players-stream-lossless-tracks-as-aac-on-a-metered-network.md) recorded
+    the decision, which its Context notes. Preparing the next two tracks follows
+    [ADR-0189](ADR-0189-an-aac-encode-starts-before-the-player-asks-for-it.md). On the phone, a
+    prepared track started in under a second, against about 6 s for one encoded on demand.
+  - **Three traps from CI on flowers (Windows, ADR-0186), found merging #2:**
+    - `* text=auto` checked the vendored schema out as CRLF, so `vendor-schema.sh --check`'s
+      byte comparison failed. The files are now pinned to `eol=lf`.
+    - The reused workspace kept CRLF copies even after that, so the comparison now ignores
+      carriage returns.
+    - The OpenAPI generator parsed `C:\...` as a URI with scheme `C`, so the build now passes it
+      as a `file:` URI.
+  - **Not yet:** an app icon, the upload key in the `release` environment, and Play developer
+    verification. Downloads, kept sync, crossfade, Android Auto and Ambient Mode are the later
+    slices named above.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
 [ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and

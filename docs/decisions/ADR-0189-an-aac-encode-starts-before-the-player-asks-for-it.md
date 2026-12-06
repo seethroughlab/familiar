@@ -4,6 +4,19 @@ Status: accepted
 
 Date: 2026-12-06
 
+Implementation:
+- **Points 1, 2, 4 and 5, server, 2026-12-06 (familiar#497).** `POST /tracks/stream/prepare` and
+  capability `stream.prepare`. `_ensure_encoded` is the cache-or-encode step shared with
+  `/stream`, and a semaphore of one keeps background encodes to one of the four encoder slots.
+  Tests are in `tests/test_stream_prepare.py`. Deployed to the NAS the same day.
+- **Point 3, Android, 2026-12-06 (familiar-android#5).** `PrepareAhead` in `:core` and
+  `StreamPreparer` in `:api`. Checked on the phone with the Wi-Fi marked metered:
+  - track 3 of a FLAC album, encoded on demand, took about 6 s to start;
+  - track 4, prepared while 3 played, took under 1 s.
+
+  The NAS encoded each track in 2 to 6 s, not the 12.4 s in Context.
+- **Not yet:** the Apple player (point 3).
+
 Extends [ADR-0118](ADR-0118-a-phone-downloads-lossless-tracks-as-aac.md)
 
 Proposed with [ADR-0188](ADR-0188-players-stream-lossless-tracks-as-aac-on-a-metered-network.md),
