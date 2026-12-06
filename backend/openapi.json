@@ -7933,6 +7933,52 @@
         "title": "PlaylistUpdate",
         "type": "object"
       },
+      "PrepareStreamsRequest": {
+        "description": "Tracks a player expects to play next, to have their encodes ready (ADR-0189).",
+        "properties": {
+          "format": {
+            "const": "aac",
+            "description": "The format the player will ask `/stream` for. Only `aac` is encoded.",
+            "title": "Format",
+            "type": "string"
+          },
+          "track_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Track Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "track_ids",
+          "format"
+        ],
+        "title": "PrepareStreamsRequest",
+        "type": "object"
+      },
+      "PrepareStreamsResponse": {
+        "description": "What the server started encoding. Informational: a player need not read it.",
+        "properties": {
+          "started": {
+            "description": "Tracks whose encode began now. Lossy, already cached, already encoding and unknown tracks are left out: they need nothing.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Started",
+            "type": "array"
+          }
+        },
+        "required": [
+          "started"
+        ],
+        "title": "PrepareStreamsResponse",
+        "type": "object"
+      },
       "PreviewRequest": {
         "description": "Preview organization request.",
         "properties": {
@@ -33569,6 +33615,88 @@
         ]
       }
     },
+    "/api/v1/tracks/stream/prepare": {
+      "post": {
+        "description": "Encode tracks a player is about to ask for, so `/stream?format=aac` answers from the cache.\n\nADR-0189. Answers at once; the encodes run in the background, one at a time across the server,\nso preparing never takes an encoder slot from a listener who is waiting.",
+        "operationId": "tracks_prepare_streams",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareStreamsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepareStreamsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Prepare Streams",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
     "/api/v1/tracks/{track_id}": {
       "get": {
         "description": "Get a single track with its latest analysis.",
@@ -35420,7 +35548,7 @@
     },
     "/api/v1/tracks/{track_id}/report-playback-error": {
       "post": {
-        "description": "Report a client-side playback/decode error for a track.\n\nAuto-repair has been removed. Returns a skip status.",
+        "description": "Report a client-side playback/decode error for a track.\n\nClears every cached encode of the track (ADR-0188 point 5), since a damaged one is served until\nit is: `retry` if anything was cleared, so playing again re-encodes, and `skip` otherwise.",
         "operationId": "plays_report_playback_error",
         "parameters": [
           {
