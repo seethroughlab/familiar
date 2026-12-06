@@ -188,6 +188,7 @@ class TestPairingAddresses:
         assert all(e["url"] != "http://old:4400" for e in kept)
 
     def test_the_pairing_payload_lists_alternates_in_order(self, client, settings_file, monkeypatch):
+        monkeypatch.setattr("app.config.settings.device_stream_base_url", None)
         settings_file.update(
             access_token="secret-token",
             pairing_reached_at=[
@@ -210,6 +211,7 @@ class TestPairingAddresses:
         ]
 
     def test_in_a_container_its_own_addresses_are_left_out(self, client, settings_file, monkeypatch):
+        monkeypatch.setattr("app.config.settings.device_stream_base_url", None)
         settings_file.update(access_token="secret-token")
         monkeypatch.setattr("app.services.server_identity.lan_addresses", lambda: ["172.17.0.2"])
         monkeypatch.setattr("app.api.routes.health.is_running_in_docker", lambda: True)
@@ -242,3 +244,17 @@ class TestPairingAddresses:
         settings_file.update(access_token="secret-token")
         response = client.post("/api/v1/auth/pairing/addresses", json={"url": "http://x:1"})
         assert response.status_code == 401
+
+    def test_the_stream_address_docker_passes_in_is_a_lan_address(
+        self, client, settings_file, monkeypatch
+    ):
+        """In Docker, `start.sh` hands the host's address in as DEVICE_STREAM_BASE_URL."""
+        settings_file.update(access_token="secret-token")
+        monkeypatch.setattr("app.services.server_identity.lan_addresses", lambda: ["172.17.0.2"])
+        monkeypatch.setattr("app.api.routes.health.is_running_in_docker", lambda: True)
+        monkeypatch.setattr("app.config.settings.device_stream_base_url", "http://10.0.0.130:4400")
+        body = client.get(
+            "/api/v1/auth/pairing", headers={TOKEN_HEADER: "secret-token", "host": "localhost"}
+        ).json()
+        assert body["alternates"] == [{"url": "http://10.0.0.130:4400", "source": "lan"}]
+

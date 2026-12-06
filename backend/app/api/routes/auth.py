@@ -198,9 +198,18 @@ def _alternates(addresses: list[str], port: int | None) -> list[PairingAddress]:
     from app.api.routes.health import is_running_in_docker
     from app.services import pairing_addresses
 
+    lan: list[str] = []
+    # The address network speakers fetch streams from (`DEVICE_STREAM_BASE_URL`, or the web admin's
+    # setting) is a LAN address of the machine by definition, and it is the one a Docker install
+    # can know: `docker/start.sh` reads the host's address and the published port and passes them
+    # in. Inside the container nothing else says `10.0.0.130:4400`.
+    stream_base = get_app_settings_service().get_effective("device_stream_base_url")
+    if stream_base:
+        lan.append(stream_base)
     # In a container these are the container's own addresses, which nothing outside can use; a
     # server that is not advertising has no LAN listener port to name either.
-    lan = [] if is_running_in_docker() or port is None else [f"http://{a}:{port}" for a in addresses]
+    if not is_running_in_docker() and port is not None:
+        lan += [f"http://{a}:{port}" for a in addresses]
     return [PairingAddress(url=a.url, source=a.source) for a in pairing_addresses.alternates(lan)]
 
 

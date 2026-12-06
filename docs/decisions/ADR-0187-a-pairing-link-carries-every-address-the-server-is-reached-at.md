@@ -4,6 +4,24 @@ Status: accepted
 
 Date: 2026-12-05
 
+Implementation:
+- **2026-12-05, all three repositories, on branches `docs/adr-0187-pairing-addresses` (familiar)
+  and `feat/pairing-alternates` (familiar-apple), and in familiar-android#2.** Points 1–5 as
+  written: `app/services/pairing_addresses.py` and the token middleware record, `PairingInfo`
+  gains `alternates`, `POST`/`DELETE /auth/pairing/addresses`, the web admin writes `alt` and lists
+  the addresses, and both apps' `PairingProbe` chooses before the token is sent.
+- **Point 2.3's assumption held on the NAS.** Deployed there, the first request from the admin
+  opened over Tailscale was recorded as `https://openmediavault.tail451e4c.ts.net:8443`:
+  `tailscale serve` passes the address and scheme the browser used.
+- **Recording alone did not give the NAS its LAN address.** Every device with the token reached
+  it over Tailscale, so nothing ever asked for `10.0.0.130:4400`, and a phone on home Wi-Fi was
+  handed a code with only the Tailscale name. **The address was already in the container:**
+  `docker/start.sh` detects the host's LAN address and the published port for network speakers
+  and passes them in as `DEVICE_STREAM_BASE_URL`, which on the NAS was `http://10.0.0.130:4400`.
+  That address, or the web admin's setting of the same name, is now the first `lan` address
+  (point 2.2), in a container too. An install started with `docker compose` directly, without
+  `start.sh`, has it only if the owner set it, and otherwise relies on 2.3 and 2.4.
+
 Extends [ADR-0134](ADR-0134-clients-pair-with-a-server.md) point 5
 
 ## Context
