@@ -184,6 +184,8 @@ Library, Analysis, Server) and their sections are defined once in `app/routes.ts
 2. Behaviour shared with another transport goes in `backend/app/operations/`.
 3. `cd backend && make openapi && make contract-lock`, then `pnpm generate:api` from the root. CI fails
    if either is stale. After a schema change, `familiar-apple` needs `scripts/vendor-schema.sh --fetch`.
+   If a native client should generate the new operation, add it (or its tag) to
+   `backend/openapi-surface.yaml` first, then to each client's generator filter (ADR-0184 point 3).
 4. A feature adapter in `packages/frontend/src/api/` using the generated types.
 5. If a client must *act* on a new error, give it an `ErrorCode` (`backend/app/api/exceptions.py`) and
    document it in `docs/ERROR-CONTRACTS.md`. Clients switch on `code`, never on `message`.

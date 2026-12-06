@@ -5680,6 +5680,38 @@ export type PlaylistUpdate = {
 };
 
 /**
+ * PrepareStreamsRequest
+ *
+ * Tracks a player expects to play next, to have their encodes ready (ADR-0189).
+ */
+export type PrepareStreamsRequest = {
+    /**
+     * Format
+     *
+     * The format the player will ask `/stream` for. Only `aac` is encoded.
+     */
+    format: 'aac';
+    /**
+     * Track Ids
+     */
+    track_ids: Array<string>;
+};
+
+/**
+ * PrepareStreamsResponse
+ *
+ * What the server started encoding. Informational: a player need not read it.
+ */
+export type PrepareStreamsResponse = {
+    /**
+     * Started
+     *
+     * Tracks whose encode began now. Lossy, already cached, already encoding and unknown tracks are left out: they need nothing.
+     */
+    started: Array<string>;
+};
+
+/**
  * PreviewRequest
  *
  * Preview organization request.
@@ -19904,6 +19936,47 @@ export type PlaysGetPlayStatsResponses = {
 };
 
 export type PlaysGetPlayStatsResponse = PlaysGetPlayStatsResponses[keyof PlaysGetPlayStatsResponses];
+
+export type TracksPrepareStreamsData = {
+    body: PrepareStreamsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/tracks/stream/prepare';
+};
+
+export type TracksPrepareStreamsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type TracksPrepareStreamsError = TracksPrepareStreamsErrors[keyof TracksPrepareStreamsErrors];
+
+export type TracksPrepareStreamsResponses = {
+    /**
+     * Successful Response
+     */
+    202: PrepareStreamsResponse;
+};
+
+export type TracksPrepareStreamsResponse = TracksPrepareStreamsResponses[keyof TracksPrepareStreamsResponses];
 
 export type TracksGetTrackData = {
     body?: never;

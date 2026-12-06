@@ -124,9 +124,10 @@ Against a full app of 313 files / 60,682 lines, the genuinely app-only remainder
 
 ## API surface the native clients cannot reach
 
-Eleven tags are generated into the Swift client, plus **nine named `outputs` operations** — the
-filter lives in `Sources/FamiliarAPI/openapi-generator-config.yaml` in `familiar-apple`, and
-`backend/scripts/lint_openapi.py` reads it so the two cannot drift.
+The tags and operations the native clients generate are listed in `backend/openapi-surface.yaml`
+(ADR-0184 point 3). `backend/scripts/lint_openapi.py` scopes itself to that file, and each client
+checks its generator's filter against it, so they cannot drift. (Until December 2026 the list lived
+in `familiar-apple`'s generator config, with a copy here.)
 
 **`openapi.json` itself is not filtered.** It is the whole artifact, copied verbatim, so all 32 tags
 appear in that file. Counting tags in the vendored schema therefore proves nothing about what the
