@@ -35,6 +35,18 @@ Implementation:
     "changes how `familiar-apple` is developed" cost this ADR named. The finding that FamiliarKit's
     rules are already free of Apple imports makes point 5's ports mechanical. Revisit if that
     refactor happens for its own sake.
+- **`familiar-android` created 2026-12-05, with a skeleton** (familiar-android#1): `:core` (plain
+  Kotlin, point 4) and `:app` (Compose). The first ported rule is `PlaybackReconnectPolicy`, with
+  its three tests, citing `PlaybackReconnectPolicy.swift` (point 5).
+- **The first release's scope, decided 2026-12-05** (Consequences, last follow-up): connect to a
+  server, browse the library, and stream with background playback and the system media controls
+  (lock screen, notification, Bluetooth). Then, as later slices and roughly in this order:
+  downloads, kept sync, crossfade, Android Auto and Ambient Mode.
+- **The shared surface file, 2026-12-05** (point 3, the second follow-up):
+  `backend/openapi-surface.yaml` (familiar#494). `lint_openapi.py` reads it, instead of a copy
+  compared with familiar-apple's config only when both repositories were side by side, and fails on
+  a tag or operationId the schema lacks. familiar-apple's `scripts/vendor-schema.sh` checks its
+  generator filter against the file, in CI as well.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
 [ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and
