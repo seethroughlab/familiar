@@ -28,12 +28,12 @@
 <header class="hero" style="padding-bottom: 24px;">
   <div class="hero-body">
     <h1 class="hero-title">Privacy</h1>
-    <p class="hero-tagline">Last updated: 2026-10-03</p>
+    <p class="hero-tagline">Last updated: 2026-12-06</p>
   </div>
 </header>
 
 <section>
-  <p>Familiar is two apps: <strong>Familiar Server</strong>, which keeps your music library and analyses it — on your Mac, or in Docker on a NAS or another machine you run — and <strong>Familiar</strong>, the app you listen in on your Mac or iPhone, which plays from that server. There is no Familiar account and no Familiar service in between: your apps talk to your server. This page says what each handles and where anything goes.</p>
+  <p>Familiar is two apps: <strong>Familiar Server</strong>, which keeps your music library and analyses it — on your Mac, or in Docker on a NAS or another machine you run — and <strong>Familiar</strong>, the app you listen in on your Mac, iPhone or Android phone, which plays from that server. There is no Familiar account and no Familiar service in between: your apps talk to your server. This page says what each handles and where anything goes.</p>
 </section>
 
 <section>
@@ -41,7 +41,7 @@
   <ul>
     <li><strong>Your music files.</strong> Never uploaded anywhere. The server reads them where they are and never changes them.</li>
     <li><strong>Profiles, favourites, playlists and play history.</strong> Stored by your server, in its own database.</li>
-    <li><strong>The server's sign-in token.</strong> Kept by the server, and by each app you pair with it (in the Keychain on Apple devices).</li>
+    <li><strong>The server's sign-in token.</strong> Kept by the server, and by each app you pair with it (in the Keychain on Apple devices; on Android, encrypted with a key held in the Android Keystore).</li>
     <li><strong>Downloaded tracks and playlists.</strong> Held by the app on your device; removed when you uninstall it.</li>
   </ul>
 </section>
@@ -78,7 +78,7 @@
     <li>No location, contacts, photos, health, or financial data.</li>
     <li>No sharing or selling of personal data to anyone.</li>
   </ul>
-  <p>The apps are distributed through Apple's App Store, and Familiar Server as a download from GitHub; Apple and GitHub see what they see of any download.</p>
+  <p>The apps are distributed through Apple's App Store and Google Play, and Familiar Server as a download from GitHub; Apple, Google and GitHub see what they see of any download. On Android, scanning a pairing code uses Google Play services' code scanner, which reads the code on your phone and hands Familiar only what it says; Familiar never has access to the camera. When it is used, Google Play services sends Google diagnostics about the scanner (the device model, app version, how long a scan took and any error), as <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google describes</a>. Typing the server's address instead uses no scanner.</p>
 </section>
 
 <section>

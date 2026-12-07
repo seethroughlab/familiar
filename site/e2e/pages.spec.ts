@@ -71,3 +71,14 @@ test('the visualizer page renders the document as paragraphs and links that reso
     .filter((t) => t.length > 40 && !/[.:!?)"'`—…]$/.test(t));
   expect(unfinished).toEqual([]);
 });
+
+// The Play listing's data safety answers declare what Google's code scanner sends Google. The
+// privacy page is the listing's policy, so it has to say the same, and name the store it is in.
+test('the privacy page covers the Android app and what its code scanner sends', async ({ page }) => {
+  await page.goto('privacy.html');
+  const main = page.locator('main');
+  await expect(main).toContainText('Android phone');
+  await expect(main).toContainText('Google Play');
+  await expect(main).toContainText('Android Keystore');
+  await expect(main.locator('a[href="https://developers.google.com/ml-kit/android-data-disclosure"]')).toHaveCount(1);
+});
