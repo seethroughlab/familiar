@@ -77,6 +77,20 @@ Implementation:
   - **Not yet:** an app icon, the upload key in the `release` environment, and Play developer
     verification. Downloads, kept sync, crossfade, Android Auto and Ambient Mode are the later
     slices named above.
+- **Downloads, kept sync and the away state were built 2026-12-07** (familiar-android #10 to #12),
+  and checked on the Galaxy A12.
+  - **Downloads** (#10): WorkManager transfers, three at a time on Wi-Fi, which resume after the
+    process is killed. A downloaded track plays from its file, decided as each track loads. Files
+    live in the pair's folder (ADR-0150).
+  - **Favourites, playlists and kept sync** (#11, ADR-0137 points 2 and 3): `KeptSet` and
+    `StorageBudget` ported with their tests. A rule keeps favourites or a playlist within 8 GB, a
+    kept track moves into Downloads by rename when the listener asks for it, and nothing is
+    released on partial knowledge. The sync runs on foreground, on a rule or favourite change, and
+    every six hours on Wi-Fi.
+  - **Away from the server** (#12): [ADR-0190](ADR-0190-the-android-player-keeps-the-pages-it-was-served.md),
+    decided while building it, because Android has no Songs list to serve ADR-0011's cache.
+    familiar-android#13 adds the queue playing on from the phone and the held albums' pages.
+  - Crossfade, Android Auto and Ambient Mode remain.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
 [ADR-0001](ADR-0001-native-apple-clients-supersede-capacitor.md) and

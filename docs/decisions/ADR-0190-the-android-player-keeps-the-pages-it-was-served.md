@@ -1,8 +1,23 @@
 # ADR-0190: The Android Player Keeps the Pages It Was Served
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-07
+
+Implementation:
+- **Accepted 2026-12-07**, as written.
+- **Points 1 to 5 shipped in familiar-android#12, 2026-12-07.** Pages are saved by `PageStore`
+  (`:core`) and `SavedPages` (`:api`) in the pair's `Pages/` folder. The lists are fetched whole by
+  `LibraryLists`, ported from familiar-apple's `LibraryCacheRefresh.collectAll`, which finishes or
+  throws. Reachability is `ServerReachability`, ported. Checked on a Galaxy A12 with Wi-Fi off: a
+  cold start, the saved lists searched on the phone, saved artist, album and playlist pages, a
+  downloaded track playing, and an unvisited album saying "Needs Familiar".
+- **The first follow-up is built in familiar-android#13** (open): after each kept sync,
+  `HeldPages` saves the artist page, the album as the artist lists it, and the album under its
+  album artist, for every downloaded or kept track. A saved page is fetched again only when
+  `/library/fingerprint` moves. The same PR keeps the queue playing from the phone when the server
+  goes away mid-listen (familiar-apple's `AwayPlayback.prune`). The second follow-up, favourites
+  changed away, is not built: they say "Needs <server>" for now.
 
 Extends [ADR-0011](ADR-0011-the-library-is-cached-whole-and-refreshed-by-delta.md) and
 [ADR-0137](ADR-0137-the-phone-keeps-a-copy-of-its-library.md) point 4, for
