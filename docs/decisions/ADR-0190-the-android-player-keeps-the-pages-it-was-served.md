@@ -12,7 +12,7 @@ Implementation:
   throws. Reachability is `ServerReachability`, ported. Checked on a Galaxy A12 with Wi-Fi off: a
   cold start, the saved lists searched on the phone, saved artist, album and playlist pages, a
   downloaded track playing, and an unvisited album saying "Needs Familiar".
-- **The first follow-up is built in familiar-android#13** (open): after each kept sync,
+- **The first follow-up shipped in familiar-android#13, 2026-12-07:** after each kept sync,
   `HeldPages` saves the artist page, the album as the artist lists it, and the album under its
   album artist, for every downloaded or kept track. A saved page is fetched again only when
   `/library/fingerprint` moves. The same PR keeps the queue playing from the phone when the server

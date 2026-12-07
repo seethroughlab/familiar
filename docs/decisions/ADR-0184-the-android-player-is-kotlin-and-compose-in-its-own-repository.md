@@ -89,7 +89,7 @@ Implementation:
     every six hours on Wi-Fi.
   - **Away from the server** (#12): [ADR-0190](ADR-0190-the-android-player-keeps-the-pages-it-was-served.md),
     decided while building it, because Android has no Songs list to serve ADR-0011's cache.
-    familiar-android#13 adds the queue playing on from the phone and the held albums' pages.
+    familiar-android#13 (merged 2026-12-07) adds the queue playing on from the phone and the held albums' pages.
   - Crossfade, Android Auto and Ambient Mode remain.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) point 4,
