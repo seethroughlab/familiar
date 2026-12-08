@@ -45,6 +45,17 @@ Implementation:
   - **The workflow installs its own JDK and SDK packages**, so `flowers` needs no setup beyond the
     runner. It accepts only the licence those packages need, the Android SDK License, not every
     licence `sdkmanager --licenses` offers.
+- **The release build runs on a hosted runner, as point 3 says, from 2026-12-07** (familiar-android#17).
+  - **The workflow:** "Release bundle" is started by hand, on `main` only, on `ubuntu-24.04`, in the
+    `release` environment. That environment now holds the upload key as four secrets, set by Jeff.
+    It tests, lints and runs `bundleRelease`. It then fails unless the bundle's certificate is the
+    upload key Play has registered, and attaches the bundle and its R8 mapping to the run.
+  - **Not yet automated:** uploading to Play is still done by hand. Point 3's upload waits for a Play
+    Developer API service account. When it comes, it would go to the internal testing track only.
+  - **Version code:** `versionCode` had been fixed at 1, so Play would have refused any later upload.
+    It is now `git rev-list --count HEAD`, the same number for a Mac build and a CI build of one commit.
+  - **First run:** 10 min 40 s, producing `familiar-0.1.0-18`, a 13 MB bundle. On the hosted runner,
+    the SDK and Gradle are set up from nothing each time.
 
 Supersedes point 4 of [ADR-0185](ADR-0185-the-android-player-is-distributed-through-google-play.md)
 for pull request and branch builds only. Release builds stay as ADR-0185 decided them.
