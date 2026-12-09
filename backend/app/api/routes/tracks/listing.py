@@ -31,9 +31,21 @@ from . import (
     TrackListResponse,
     TrackResponse,
     apply_track_sort,
+    track_search_filter,
+    track_search_rank,
 )
 
 router = APIRouter(tags=["tracks"])
+
+
+def default_track_order(search: str | None) -> list[Any]:
+    """The library's order, artist then album, led by how well each track answers [search].
+
+    One definition for the list, the ids and the index endpoints, which must agree row for row.
+    """
+    rank = track_search_rank(search)
+    columns: list[Any] = [Track.artist, Track.album, Track.track_number, Track.id]
+    return columns if rank is None else [rank, *columns]
 
 
 class TrackIndexResponse(BaseModel):
@@ -107,13 +119,8 @@ async def list_track_ids(
             (ProfileFavorite.track_id == Track.id) & (ProfileFavorite.profile_id == profile.id),
         )
 
-    if search:
-        search_filter = f"%{search}%"
-        query = query.where(
-            Track.title.ilike(search_filter)
-            | Track.artist.ilike(search_filter)
-            | Track.album.ilike(search_filter)
-        )
+    if (search_filter := track_search_filter(search)) is not None:
+        query = query.where(search_filter)
     if artist:
         query = query.where(
             Track.artist.ilike(f"%{artist}%") | Track.album_artist.ilike(f"%{artist}%")
@@ -232,8 +239,8 @@ async def list_track_ids(
     else:
         # `Track.id` last for the same reason as `list_tracks`, so this endpoint's order and the
         # paged list's order are the same total order rather than two orders that agree on ties
-        # by luck.
-        query = query.order_by(Track.artist, Track.album, Track.track_number, Track.id)
+        # by luck. A search's rank leads, as it does there.
+        query = query.order_by(*default_track_order(search))
 
     result = await db.execute(query)
     track_ids = [str(row[0]) for row in result.all()]
@@ -386,13 +393,8 @@ async def list_tracks(
         query = query.options(selectinload(Track.analyses))
 
     # Apply filters
-    if search:
-        search_filter = f"%{search}%"
-        query = query.where(
-            Track.title.ilike(search_filter)
-            | Track.artist.ilike(search_filter)
-            | Track.album.ilike(search_filter)
-        )
+    if (search_filter := track_search_filter(search)) is not None:
+        query = query.where(search_filter)
     if artist:
         query = query.where(
             Track.artist.ilike(f"%{artist}%") | Track.album_artist.ilike(f"%{artist}%")
@@ -458,7 +460,7 @@ async def list_tracks(
             # position moves as the set changes underneath the paging.
             query = query.order_by(Track.updated_at, Track.id)
         else:
-            query = query.order_by(Track.artist, Track.album, Track.track_number, Track.id)
+            query = query.order_by(*default_track_order(search))
 
     query = query.offset((page - 1) * page_size).limit(page_size)
 
@@ -536,13 +538,8 @@ async def get_track_index(
 
     base_query = select(Track.id).where(Track.status == TrackStatus.ACTIVE)
 
-    if search:
-        search_filter = f"%{search}%"
-        base_query = base_query.where(
-            Track.title.ilike(search_filter)
-            | Track.artist.ilike(search_filter)
-            | Track.album.ilike(search_filter)
-        )
+    if (search_filter := track_search_filter(search)) is not None:
+        base_query = base_query.where(search_filter)
     if artist:
         base_query = base_query.where(
             Track.artist.ilike(f"%{artist}%") | Track.album_artist.ilike(f"%{artist}%")
@@ -634,7 +631,7 @@ async def get_track_index(
         # Must match `list_tracks` exactly, `Track.id` tiebreaker included: this endpoint reports
         # a track's row number in that same ordering, so any divergence returns an index the
         # paged list does not agree with.
-        order_clauses = [Track.artist, Track.album, Track.track_number, Track.id]
+        order_clauses = default_track_order(search)
 
     if needs_analysis_join:
         base_query = base_query.outerjoin(TrackAnalysis, Track.id == TrackAnalysis.track_id)
