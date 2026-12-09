@@ -1,10 +1,22 @@
 # ADR-0191: The Android Player Caches Every Track
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-08
 
-Extends [ADR-0011](ADR-0011-the-library-is-cached-whole-and-refreshed-by-delta.md); would supersede
+Implementation:
+- **Accepted 2026-12-08**, as written.
+- **Points 1 to 4 built in familiar-android#32**, stacked on #31. The core is `Catalogue` (the
+  merge, cursor, search and count check). `TrackCatalogue` (`:api`) fetches and saves, and
+  `LibraryLists.refreshIfChanged` calls it after the lists.
+- **Checked on the Galaxy A12 against the NAS, 2026-12-08.** The first whole fetch took 19.5 s, and
+  a relaunch with the fingerprint unchanged fetched nothing. With Wi-Fi off, the Tracks tab showed
+  the saved catalogue, and "king of limbs" found its 8 tracks under "Saved copy from Dec 8, 2026
+  8:29 PM". Play, with none of them on the phone, queued nothing.
+- **Not yet seen on a device: a real delta**, since the library did not change during the check.
+  The merge is covered by `CatalogueTest`.
+
+Extends [ADR-0011](ADR-0011-the-library-is-cached-whole-and-refreshed-by-delta.md); supersedes
 point 4 of [ADR-0190](ADR-0190-the-android-player-keeps-the-pages-it-was-served.md)
 
 ## Context
@@ -66,4 +78,3 @@ fetch everything again rather than show a wrong list.
 - **Tradeoff:** the label says when the catalogue last changed, not when it was last checked: an
   unchanged fingerprint does not rewrite the file.
 - **Follow-up:** fix familiar-apple's merge (Context), with the Android test's case.
-- **Follow-up:** ADR-0190's `Status:` to name this ADR for point 4, once this is accepted.
