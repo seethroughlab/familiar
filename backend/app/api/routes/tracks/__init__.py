@@ -8,7 +8,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import Float, cast, nulls_last
+from sqlalchemy import Float, and_, case, cast, func, nulls_last, or_
 
 from app.api.schemas.tracks import (  # noqa: F401 — re-export for sub-routers
     BatchTracksRequest,
@@ -80,6 +80,58 @@ AUDIO_MIME_TYPES = {
 # ---------------------------------------------------------------------------
 # Shared helper functions
 # ---------------------------------------------------------------------------
+
+
+def search_words(search: str | None) -> list[str]:
+    """The words of a track search, in order, with LIKE's wildcards escaped."""
+    if not search:
+        return []
+    return [
+        w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        for w in search.split()
+    ]
+
+
+def track_search_filter(search: str | None) -> Any | None:
+    """Every word somewhere in the title, artist or album; None for an empty search.
+
+    Word by word, not the whole phrase in one field: "bloom beach house" is a title and an
+    artist, and as one substring it matched nothing. A one-word search is unchanged.
+    """
+    words = search_words(search)
+    if not words:
+        return None
+    return and_(*(
+        or_(
+            Track.title.ilike(f"%{w}%", escape="\\"),
+            Track.artist.ilike(f"%{w}%", escape="\\"),
+            Track.album.ilike(f"%{w}%", escape="\\"),
+        )
+        for w in words
+    ))
+
+
+def track_search_rank(search: str | None) -> Any | None:
+    """How well a track answers the search, best first, for the default order.
+
+    0 the title is the phrase, 1 starts with it, 2 contains it, 3 holds every word, 4 the
+    artist or album contains the phrase, 5 the words are only spread across fields. Without it
+    a word-by-word match is ordered by artist, and the track asked for by name sinks among
+    everything else those words reach.
+    """
+    words = search_words(search)
+    if not words:
+        return None
+    phrase = " ".join(words)
+    return case(
+        (func.lower(Track.title) == " ".join(search.split()).lower(), 0),
+        (Track.title.ilike(f"{phrase}%", escape="\\"), 1),
+        (Track.title.ilike(f"%{phrase}%", escape="\\"), 2),
+        (and_(*(Track.title.ilike(f"%{w}%", escape="\\") for w in words)), 3),
+        (or_(Track.artist.ilike(f"%{phrase}%", escape="\\"), Track.album.ilike(f"%{phrase}%", escape="\\")), 4),
+        else_=5,
+    )
+
 
 
 # ---------------------------------------------------------------------------

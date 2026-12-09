@@ -360,3 +360,53 @@ class TestMetadataBlankClears:
 
         assert TrackMetadataUpdateRequest(year=1999).year == 1999
         assert TrackMetadataUpdateRequest().model_dump(exclude_unset=True) == {}
+
+
+@pytest_asyncio.fixture
+async def search_set(async_db: AsyncSession) -> dict[str, str]:
+    """Tracks for a word-by-word search. The tag is unique to the run, so no other row matches."""
+    tag = f"zq{uuid4().hex[:8]}"
+    name = f"Glimmer {tag}"
+    rows = {
+        # Named so the library's own order (artist, then album) is the reverse of the rank.
+        "exact": await insert_test_track(async_db, title=name, artist="Zz", album="Zz"),
+        "starts": await insert_test_track(async_db, title=f"{name} Again", artist="Yy", album="Yy"),
+        "contains": await insert_test_track(async_db, title=f"100% {name}", artist="Xx", album="Xx"),
+        "album": await insert_test_track(async_db, title="Other Song", artist="Sea House", album=f"{name} Sessions"),
+        "spread": await insert_test_track(async_db, title="Glimmer", artist=f"{tag} Band", album="Aa"),
+    }
+    await async_db.commit()
+    return {"tag": tag, "name": name, **{k: str(v.id) for k, v in rows.items()}}
+
+
+def test_search_matches_each_word_in_any_field(client: TestClient, search_set: dict[str, str]) -> None:
+    """A title and an artist in one search: as one substring of one field it matched nothing."""
+    response = client.get("/api/v1/tracks", params={"search": f"other song sea house {search_set['tag']}"})
+    assert response.status_code == 200, response.text
+    assert [item["id"] for item in response.json()["items"]] == [search_set["album"]]
+
+
+def test_search_ranks_the_title_asked_for_first(client: TestClient, search_set: dict[str, str]) -> None:
+    """Exact title, starts with, contains, the phrase in the album, then words spread across fields."""
+    response = client.get("/api/v1/tracks", params={"search": search_set["name"].upper()})
+    ids = [item["id"] for item in response.json()["items"]]
+    assert ids == [search_set[k] for k in ("exact", "starts", "contains", "album", "spread")]
+
+
+def test_ids_and_index_follow_the_same_ranked_order(client: TestClient, search_set: dict[str, str]) -> None:
+    """The three endpoints must agree row for row, or "play from here" starts on the wrong track."""
+    params = {"search": search_set["name"]}
+    listed = [item["id"] for item in client.get("/api/v1/tracks", params=params).json()["items"]]
+    assert len(listed) == 5
+    assert client.get("/api/v1/tracks/ids", params=params).json()["ids"] == listed
+    for position, track_id in enumerate(listed):
+        index = client.get(f"/api/v1/tracks/{track_id}/index", params=params)
+        assert index.status_code == 200, index.text
+        assert index.json()["index"] == position
+
+
+def test_search_wildcards_are_literal(client: TestClient, search_set: dict[str, str]) -> None:
+    """A typed % is a percent sign, not "anything"."""
+    for search in (f"100% {search_set['tag']}", f"% {search_set['tag']}"):
+        response = client.get("/api/v1/tracks", params={"search": search})
+        assert [item["id"] for item in response.json()["items"]] == [search_set["contains"]], search
