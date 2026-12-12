@@ -28,6 +28,10 @@ def mock_mb_with_wiki(monkeypatch):
 
     monkeypatch.setattr(ai.musicbrainz, "search_artist", _search)
     monkeypatch.setattr(ai.musicbrainz, "get_artist_by_id", _get)
+    # The resolver finds the id with `strict_mb_artist_lookup`, which calls musicbrainzngs itself
+    # rather than `search_artist`: without this the test asked the real MusicBrainz, and failed
+    # whenever it was slow or answering 503.
+    monkeypatch.setattr(ai, "strict_mb_artist_lookup", lambda name: "mb-id-1")
 
 
 def test_wiki_title_extraction():
@@ -145,6 +149,7 @@ async def test_negative_cache_does_not_overwrite_artist_image_url(
     Artist.image_url that was previously resolved positive."""
     monkeypatch.setattr(ai.musicbrainz, "search_artist", lambda name: None)
     monkeypatch.setattr(ai, "strict_mb_artist_lookup", lambda name: None)
+    monkeypatch.setattr(ai, "strict_mb_artist_lookup", lambda name: None)
 
     from app.db.models import Artist
     from app.services import artist_resolver
@@ -189,6 +194,7 @@ async def test_falls_back_to_musicbrainz_when_wikipedia_direct_misses(
 async def test_resolve_caches_negative_hit(async_db, stub_wiki_direct_miss, monkeypatch):
     """Both paths miss: cache NULL with a fresh check timestamp."""
     monkeypatch.setattr(ai.musicbrainz, "search_artist", lambda name: None)
+    monkeypatch.setattr(ai, "strict_mb_artist_lookup", lambda name: None)
 
     url = await ai.resolve_artist_image(async_db, "Nonexistent Artist")
     await async_db.commit()
