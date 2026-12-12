@@ -8,6 +8,14 @@ Implementation:
 - **Accepted 2026-12-11**, as written.
 - **Point 3 shipped with the ADR:** `backend/app/main.py` lists the origin, and
   `backend/tests/test_visualizer_page_cors.py` checks it and nothing near it.
+- **Built in familiar-android #46** (`feat/visualizers`). Points 1, 2 and 4 to 6 were checked on the
+  emulator by instrumented tests, which aren't in CI: frames arrive when their audio is heard, a seek
+  starts again at the new position, and the page loads both documents and takes a frame.
+- **On a phone, 2026-12-12:** Beat Tiles draws in Now Playing on a Galaxy A12 (WebGL in the
+  system WebView), and Jeff confirmed the visualizers and the meter work there. The phone turned up
+  one defect the emulator hadn't: the meter pushed the play button below the screen. #46 fixes it in
+  `c5a92a1`, where the cover, visualizer or lyrics take the room the controls leave. The frame rate
+  on the A12 is not measured yet.
 
 Extends [ADR-0087](ADR-0087-a-visualizer-is-a-document-not-a-component.md),
 [ADR-0161](ADR-0161-familiar-ships-two-visualizer-documents.md) and
