@@ -699,6 +699,9 @@ def create_app(settings: Settings, services: Services) -> FastAPI:
             # every API call the page made was refused at preflight, invisibly: artwork is exempt
             # (`_OPAQUE_ORIGIN_READABLE`), so the page drew fine with no features and no ranking.
             "familiar-visualizer://bundle",
+            # The same page in the Android app (ADR-0192 point 3), served by `WebViewAssetLoader`.
+            # Every Android device gives it this one origin; the token still travels in its fragment.
+            "https://appassets.androidplatform.net",
         ]
         # Add configured frontend URL (for production)
         if app_config.frontend_url:
