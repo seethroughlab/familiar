@@ -23,6 +23,20 @@ Implementation:
 - **Point 2 held**, with one consequence: a SwiftUI `Canvas` is top-left with y down, so the preview
   flips its `CGContext` before calling the same renderer the export uses.
 - **Not yet seen in the running app.** The destination exists only in December and January.
+- **Ported to Android 2026-12-11 in `familiar-android` #44**, released in 0.2.0 (versionCode 46).
+  Point 1's "the same code" is per platform: Kotlin cannot share FamiliarKit, so `core` holds
+  `Recap`, `RecapSeason`, `RecapStory` (the iPhone's wording) and `RecapClip`, with the iPhone's
+  recap tests ported. In the app, `RecapRenderer` draws the cards in the same 1080×1920 space, and
+  `RecapVideoWriter` encodes H.264 through `MediaCodec`'s input surface and AAC through `MediaMuxer`.
+  Points 2–6 hold as written: the preview and the export call the same `draw`, the clip is a kept
+  download or the AAC stream, sharing is an `ACTION_SEND` chooser through a `FileProvider`, the mute
+  note is shown once, and Home shows the row only in season and when the recap is not `insufficient`.
+  - **A hardware canvas cannot stamp a frame's time**, so each encoded frame gets n/30 s on the way
+    out. That holds only without B-frames, which the writer turns off.
+  - **The soundtrack is encoded first and written after the video**, because `MediaMuxer` needs
+    every track before it starts and the video's format is known only after its first output.
+  - **Seen on the emulator only** (software encoder: 30.9 s of 1080×1920 H.264, 31.07 s of stereo
+    AAC). Not yet checked on a phone's hardware encoder, with real covers, or through the share sheet.
 
 Extends [ADR-0156](ADR-0156-a-recap-is-a-summary-of-a-window-of-play-events.md)
 
