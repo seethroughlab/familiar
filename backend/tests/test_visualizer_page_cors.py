@@ -1,4 +1,4 @@
-"""The Apple app's embedded visualizer page may call its server's API (ADR-0164 point 2).
+"""The apps' embedded visualizer page may call its server's API (ADR-0164 point 2, ADR-0192 point 3).
 
 It loads from the app bundle as `familiar-visualizer://bundle`. That origin matched nothing, so every
 preflight was a 400, and a preflight is what a request carrying `X-Familiar-Token` or `X-Profile-ID`
@@ -7,6 +7,7 @@ Match to the Music and lyrics all failed. This was measured against a running se
 """
 
 PAGE = "familiar-visualizer://bundle"
+ANDROID_PAGE = "https://appassets.androidplatform.net"
 
 
 def _preflight(client, origin: str, path: str = "/api/v1/tracks/x/lyrics"):
@@ -36,4 +37,15 @@ def test_the_ranking_post_is_allowed_too(client):
 
 def test_only_that_scheme_and_host(client):
     for origin in ("familiar-visualizer://elsewhere", "other-scheme://bundle", "null"):
+        assert _preflight(client, origin).headers.get("access-control-allow-origin") is None
+
+
+def test_the_android_page_passes_preflight(client):
+    response = _preflight(client, ANDROID_PAGE)
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == ANDROID_PAGE
+
+
+def test_only_the_asset_loaders_own_host(client):
+    for origin in ("http://appassets.androidplatform.net", "https://evil.androidplatform.net"):
         assert _preflight(client, origin).headers.get("access-control-allow-origin") is None
