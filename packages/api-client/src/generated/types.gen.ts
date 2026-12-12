@@ -19719,6 +19719,12 @@ export type TracksListTrackIdsData = {
          */
         favorites?: boolean;
         /**
+         * Rotation
+         *
+         * With shuffle=true, play everything before repeating (ADR-0195): tracks that have not come up since the profile's current pass through this scope began come first, then the rest; a pass with nothing left restarts. Needs a profile, and applies to the whole library or favorites=true, not a filtered set. A shuffle_preset takes precedence. Offered when the server names the `shuffle.rotation` capability.
+         */
+        rotation?: boolean;
+        /**
          * Search
          */
         search?: string | null;

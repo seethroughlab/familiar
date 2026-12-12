@@ -40,6 +40,7 @@ from .profiles import (
     ProfileDiscoveryState,
     ProfileFavorite,
     ProfilePlayHistory,
+    ShufflePass,
 )
 from .tracks import ANALYSIS_FEATURE_COLUMNS, Track, TrackAnalysis, TrackVideo
 
@@ -78,6 +79,7 @@ __all__ = [
     "ProfilePlayHistory",
     "ProfileReleaseReason",
     "ProposedChange",
+    "ShufflePass",
     "SmartPlaylist",
     "Track",
     "TrackAnalysis",
