@@ -6,6 +6,14 @@ Date: 2026-12-11
 
 Implementation:
 - **Accepted 2026-12-11**, as written.
+- **Built in familiar-android #47** (`feat/effects`, stacked on #46). The DSP is in `:core`, with 14
+  JVM tests: the filter shapes in dB, the compressor's gain reduction, the echo's timing, the
+  reverb's tail, bit-exact output when off, and nothing past full scale. On the emulator, in a
+  real ExoPlayer, a 150 Hz low-pass removed a 1 kHz tone as the visualizer tap heard it, and the
+  bypass left the tone alone. Every effect on processed 10 s of stereo in 0.16 s, on the Mac's CPU.
+- **On a phone, 2026-12-12:** a track played through Large hall reverb on a Galaxy A12, with
+  crossfade on. Jeff confirmed by ear that the effects work. The cost on the A12 (the follow-up in
+  Consequences) is not measured yet.
 
 Extends [ADR-0015](ADR-0015-audio-effects-are-exposed-not-rebuilt.md) and
 [ADR-0025](ADR-0025-the-phone-gets-a-settings-destination.md), for
