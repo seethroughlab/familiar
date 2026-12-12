@@ -1,6 +1,6 @@
 # ADR-0190: The Android Player Keeps the Pages It Was Served
 
-Status: accepted
+Status: accepted — point 4 superseded by [ADR-0191](ADR-0191-the-android-player-caches-every-track.md)
 
 Date: 2026-12-07
 
