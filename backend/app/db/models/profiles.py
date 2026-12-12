@@ -192,6 +192,27 @@ class PlayEvent(Base):
     track: Mapped["Track"] = relationship(foreign_keys=[track_id])
 
 
+class ShufflePass(Base):
+    """Where a profile's current pass through a shuffle scope began (ADR-0195 point 3).
+
+    A track in the scope is *due* when it has not come up (a `play_events` row, any outcome but
+    `errored`) since `started_at`. A draw that finds nothing due moves `started_at` to now. One
+    row per profile and scope; the pass itself is derived from the play log every client already
+    sends, so devices share it without syncing anything.
+    """
+
+    __tablename__ = "shuffle_passes"
+
+    profile_id: Mapped[UUID] = mapped_column(
+        ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True
+    )
+    # 'library' | 'favorites' — the scopes of ADR-0120.
+    scope: Mapped[str] = mapped_column(String(16), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+
 class PlaybackSessionPayload:
     """The queue itself, shared by the live session and its archive.
 

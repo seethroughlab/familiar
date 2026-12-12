@@ -915,3 +915,127 @@ class TestTrackIdsScopedToFavorites:
         working (ADR-0032 point 5)."""
         resp = client.get("/api/v1/tracks/ids", params={"favorites": "true"})
         assert resp.status_code == 400, "the API's own validation error, as every other refusal here"
+
+
+# ---------------------------------------------------------------------------
+# ADR-0195: a plain shuffle plays everything before repeating
+# ---------------------------------------------------------------------------
+
+
+class TestTrackIdsRotation:
+    """`rotation=true` puts what has not come up this pass first, and a pass covers everything
+    before anything repeats (ADR-0195)."""
+
+    async def _setup(self, async_db, n: int = 5):
+        from app.db.models import ProfileFavorite
+
+        profile = await insert_test_profile(async_db, name="Rotator")
+        loved = [await insert_test_track(async_db, title=f"Rot {i}") for i in range(n)]
+        for track in loved:
+            async_db.add(ProfileFavorite(profile_id=profile.id, track_id=track.id))
+        await async_db.commit()
+        return profile, [str(t.id) for t in loved]
+
+    def _draw(self, client, profile, **extra):
+        resp = client.get(
+            "/api/v1/tracks/ids",
+            params={"favorites": "true", "shuffle": "true", "rotation": "true", **extra},
+            headers={"X-Profile-ID": str(profile.id)},
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()["ids"]
+
+    async def _play(self, async_db, profile, track_id: str, outcome: str = "completed"):
+        from uuid import UUID
+
+        async_db.add(PlayEvent(
+            profile_id=profile.id, track_id=UUID(track_id), outcome=outcome,
+            played_seconds=1.0, completion_ratio=1.0 if outcome == "completed" else 0.01,
+        ))
+        await async_db.commit()
+
+    @pytest.mark.asyncio
+    async def test_a_pass_plays_every_track_before_any_repeats(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=5)
+        heard: list[str] = []
+        # Each "session" plays only the first track of a fresh draw — the worst case, a listener
+        # who taps something new every time. Five sessions must still cover all five tracks.
+        for _ in range(5):
+            first = self._draw(client, profile)[0]
+            heard.append(first)
+            await self._play(async_db, profile, first)
+        assert sorted(heard) == sorted(ids)
+
+    @pytest.mark.asyncio
+    async def test_due_tracks_come_first_and_the_rest_follow(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=4)
+        await self._play(async_db, profile, ids[0])
+        await self._play(async_db, profile, ids[1])
+        order = self._draw(client, profile)
+        assert sorted(order) == sorted(ids), "every track is still in the queue"
+        assert set(order[:2]) == {ids[2], ids[3]}
+
+    @pytest.mark.asyncio
+    async def test_a_skip_counts_and_an_error_does_not(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=3)
+        await self._play(async_db, profile, ids[0], outcome="skipped")
+        await self._play(async_db, profile, ids[1], outcome="errored")
+        order = self._draw(client, profile)
+        assert ids[0] not in order[:2], "a skipped track came up and waits for the next pass"
+        assert set(order[:2]) == {ids[1], ids[2]}
+
+    @pytest.mark.asyncio
+    async def test_a_finished_pass_starts_again(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=2)
+        for tid in ids:
+            await self._play(async_db, profile, tid)
+        order = self._draw(client, profile)
+        assert sorted(order) == sorted(ids)
+        # The restart moved the pass start past those plays; one new play makes it the only one
+        # that has come up.
+        await self._play(async_db, profile, ids[0])
+        assert self._draw(client, profile)[0] == ids[1]
+
+    @pytest.mark.asyncio
+    async def test_start_with_still_honours_the_tapped_track(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=4)
+        await self._play(async_db, profile, ids[2])
+        order = self._draw(client, profile, start_with=ids[2])
+        assert order[0] == ids[2]
+        assert sorted(order) == sorted(ids)
+
+    @pytest.mark.asyncio
+    async def test_library_and_favorites_keep_separate_passes(self, async_db, client):
+        profile, ids = await self._setup(async_db, n=2)
+        self._draw(client, profile)
+        resp = client.get(
+            "/api/v1/tracks/ids", params={"shuffle": "true", "rotation": "true"},
+            headers={"X-Profile-ID": str(profile.id)},
+        )
+        assert resp.status_code == 200
+        from sqlalchemy import select as sa_select
+
+        from app.db.models import ShufflePass
+
+        scopes = set((await async_db.execute(
+            sa_select(ShufflePass.scope).where(ShufflePass.profile_id == profile.id)
+        )).scalars())
+        assert scopes == {"library", "favorites"}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "params,needs_profile",
+        [
+            ({"rotation": "true"}, True),
+            ({"rotation": "true", "shuffle": "true", "genre": "Rock"}, True),
+            ({"rotation": "true", "shuffle": "true"}, False),
+        ],
+    )
+    async def test_refused_where_there_is_no_pass_to_draw_from(
+        self, async_db, client, params, needs_profile
+    ):
+        profile = await insert_test_profile(async_db, name="Refused")
+        await async_db.commit()
+        headers = {"X-Profile-ID": str(profile.id)} if needs_profile else {}
+        resp = client.get("/api/v1/tracks/ids", params=params, headers=headers)
+        assert resp.status_code in (400, 422), resp.text

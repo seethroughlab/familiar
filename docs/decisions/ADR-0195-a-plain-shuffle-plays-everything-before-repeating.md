@@ -1,8 +1,21 @@
 # ADR-0195: A Plain Shuffle Plays Everything Before Repeating
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-12
+
+Implementation:
+- **Accepted 2026-12-12**, the day it was proposed.
+- **Server built 2026-12-12** (familiar#510): `shuffle_passes` (migration `20261212_shuffle_passes`,
+  model `ShufflePass`), `app/services/shuffle_rotation.py`, `rotation` on `GET /tracks/ids`
+  (`routes/tracks/listing.py`), capability `shuffle.rotation`; contract re-locked at v1. Seven
+  tests in `TestTrackIdsRotation`, among them a pass covering every track when each session plays
+  only one, a skip counting and an error not, and a finished pass restarting.
+- **Found while building:** the first draft started a profile's first pass at its first draw, so
+  the history already in the log counted for nothing and Jeff's 347 never-played favourites would
+  have had no priority on day one. Two tests caught it; point 3 now starts the first pass before
+  any play.
+- **Not yet:** the NAS deploy, and the client halves (familiar-apple, familiar-android).
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
 [ADR-0035](ADR-0035-weighted-shuffle-is-a-preset-the-server-applies.md),
@@ -66,7 +79,9 @@ Premises checked while writing this:
    `shuffle_passes(profile_id, scope, started_at)`, holds one row per profile and scope. A track
    is *due* when it has not come up since `started_at`. When a draw finds nothing due, the pass is
    over: `started_at` moves to now and everything is due again. A track favourited mid-pass has not
-   come up since the pass began, so it is due at once.
+   come up since the pass began, so it is due at once. A profile's first pass begins before its first play,
+   so the history already in the log counts: a listener who has heard 80% of their favourites
+   starts on the other 20%.
 
 4. **`GET /api/v1/tracks/ids` takes `rotation=true`, alongside `shuffle=true`.** It returns the due
    tracks in a random order, then the rest in a random order. `start_with` still puts the tapped

@@ -14,6 +14,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import CurrentProfile, DbSession
 from app.api.exceptions import TrackNotFoundError, ValidationError
 from app.db.models import ProfileFavorite, ProfilePlayHistory, Track, TrackAnalysis, TrackStatus
+from app.services.shuffle_rotation import rotation_order
 from app.services.taste_weighting import (
     SHUFFLE_PRESETS,
     apply_artist_variety,
@@ -59,6 +60,16 @@ async def list_track_ids(
             "so a weighted shuffle can be drawn over Favorites (ADR-0120). Needs a profile."
         ),
     ),
+    rotation: bool = Query(
+        False,
+        description=(
+            "With shuffle=true, play everything before repeating (ADR-0195): tracks that have not "
+            "come up since the profile's current pass through this scope began come first, then "
+            "the rest; a pass with nothing left restarts. Needs a profile, and applies to the "
+            "whole library or favorites=true, not a filtered set. A shuffle_preset takes "
+            "precedence. Offered when the server names the `shuffle.rotation` capability."
+        ),
+    ),
     search: str | None = None,
     artist: str | None = None,
     album: str | None = None,
@@ -93,6 +104,24 @@ async def list_track_ids(
     has_feature_filter = has_feature_filter or has_fx or has_fy
 
     query = select(Track.id).where(Track.status == TrackStatus.ACTIVE)
+
+    # ADR-0195 point 1: a pass is kept per named scope, so a filtered set has none to draw from.
+    # Refused rather than quietly shuffled, for the reason ADR-0032 point 5 gives: a plain shuffle
+    # looks exactly like the feature working.
+    if rotation:
+        if not shuffle:
+            raise ValidationError("rotation=true needs shuffle=true")
+        if not profile:
+            raise ValidationError("rotation=true needs a profile")
+        if (
+            any(v for v in (search, artist, album, genre))
+            or year_from is not None
+            or year_to is not None
+            or has_feature_filter
+        ):
+            raise ValidationError(
+                "rotation=true applies to the whole library or favorites, not a filtered set"
+            )
 
     # ADR-0120 point 1. On the base query, before any path reads it, so the weighted scorer,
     # `ORDER BY random()`, the sort and `start_with` all see the same set — and the scorer
@@ -214,6 +243,19 @@ async def list_track_ids(
             track_ids.remove(start_with)
             track_ids.insert(0, start_with)
 
+        return TrackIdsResponse(ids=track_ids, total=total)
+
+    # --- Rotation path (ADR-0195) ---
+    if rotation and profile:
+        track_ids = await rotation_order(
+            db,
+            profile_id=profile.id,
+            scope="favorites" if favorites else "library",
+            scope_ids=query,
+        )
+        if start_with and start_with in track_ids:
+            track_ids.remove(start_with)
+            track_ids.insert(0, start_with)
         return TrackIdsResponse(ids=track_ids, total=total)
 
     # --- Standard shuffle/sort path ---
