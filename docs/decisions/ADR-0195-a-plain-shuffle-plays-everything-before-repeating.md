@@ -26,8 +26,9 @@ Implementation:
   queue's first, and a tapped row with shuffle on keeps the rows above it (`QueueShuffle.starting`).
   Both made a fair shuffle look like this one; see ADR-0027's Implementation block.
 - **Android client built 2026-12-12** (familiar-android#51): `ShuffleRotation` in `core`, the
-  library and Favorites shuffles asking for `rotation`. It already resumed and tapped correctly.
-- **Not yet:** a server release carrying it, Android Auto's Favorites, and re-measuring the
+  library and Favorites shuffles asking for `rotation`, and Android Auto's Favorites rows and
+  open-ended "play Familiar" too. It already resumed and tapped correctly.
+- **Not yet:** a server release carrying it, and re-measuring the
   never-played favourites from the play log after a few weeks of listening.
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
