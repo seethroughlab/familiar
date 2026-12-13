@@ -40,6 +40,11 @@ track can be encoded for a metered network before the player asks for it.
 
 ### Fixed
 
+- **Track search matches word by word** (#503). `GET /api/v1/tracks?search=`, `/tracks/ids` and
+  `/tracks/{id}/index` matched the whole search as one substring of one field, so "bloom beach
+  house", a title and an artist together, found nothing. Each word now has to appear in the title,
+  artist or album, and without an explicit `sort_by` the results are ranked: an exact title first,
+  then titles that start with or contain the search, then everything else. `%` and `_` are literal.
 - **A damaged AAC encode is cleared when a player reports it** (ADR-0188 point 5).
   `report-playback-error` removed only the FLAC encode, so a broken `.aac.m4a` was answered "skip"
   and kept being served. Both are cleared now, and the player is told to retry.
