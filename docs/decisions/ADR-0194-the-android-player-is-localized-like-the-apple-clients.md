@@ -6,6 +6,57 @@ Date: 2026-12-12
 
 Implementation:
 - **Accepted 2026-12-12**, as written.
+- **Steps 1 and 3, familiar-android #50 (`6460cb4`, 2026-12-12).** `:app`'s on-screen text moved
+  into `res/values/strings_<area>.xml`, with ids prefixed by area and shared ones in
+  `strings_common.xml`. The hand-built English plurals became `<plurals>`. `generateLocaleConfig`
+  is on, with `res/resources.properties` naming `en-US`, and the debug build enables `en-XA` and
+  `ar-XB`. Point 5's guard is the Gradle task `:app:checkHardcodedText`, run in CI. It fails on
+  an English literal passed to `Text`, `contentDescription`, `label`, `title` or `text`, unless the
+  line says `// not translated: <why>`. `MissingTranslation` is left at lint's default severity,
+  which is an error.
+- **Steps 2 and 4, familiar-android #52 (`c47d21a`, 2026-12-12).**
+  - **Step 2.** `:core` and `:api` return values, as point 3 says. Covered: connection, pairing and
+    server errors (`RequestFailure`, `ServerSetup.Failure`, `DownloadProblem`), the contract and
+    update notices, Home, shuffle presets, Play similar, "Playing from", Android Auto's folders, the
+    new-music digest, every Recap slide, download progress, storage, effect presets, lyrics and
+    photo credits, and visualizer names. `:app` words them in `app/src/main/kotlin/…/text/`
+    (`ErrorsText`, `RecapText`, `HomeText`, `MediaText`, `CommonText`), with exhaustive `when`s.
+    `:core`'s tests assert the values and keep every ported case. Recap's hour, month and date
+    now use the locale; they had been formatted in `Locale.US`.
+  - **Point 6 of ADR-0165 (saved names) applied to "Untitled".** A track with no title used to be
+    saved as the English word in the queue, downloads and Recap's top tracks. It is now saved as
+    null. The media session still gets a title for the notification and Android Auto: the word in
+    the listener's language, marked `familiar.untitled` so it is never read back as the track's
+    name (`QueueItems.isUntitled` / `filledIn`).
+  - **Four English strings changed.** Each was a plural that read wrongly for one, and now doesn't:
+    "1 minute of music", "1 new release since you last looked.", "or 1 other address?" and
+    "1 byte".
+  - **Step 4.** The pass ran on the Galaxy A12 against the real library, with every screen in
+    `en-XA` and `ar-XB`. It fixed these:
+    - New releases' reasons showed the server's English sentence. They are now a `ReleaseReason`
+      built from the server's `kind`, artist and play count. A kind the app doesn't know keeps the
+      server's text.
+    - Recap placed each line at a fixed height, so a line that wrapped ran into the next one.
+      `text()` now takes the space it may fill and shrinks down to 60% to fit.
+    - Counts were formatted with `%d`, which gives no grouping. They now go through
+      `Int.counted()` and `%s`; years, HTTP statuses and contract numbers keep `%d`. Effect values
+      use the locale's number format.
+    - Home's chevron and See all arrow now mirror.
+    - The scrubber and transport stay left to right, following Material's guidance for media.
+  - **Left open:**
+    - Smart-playlist field and operator names are made readable from the server's identifiers,
+      an open set. They need a table in the app or labels from the server.
+    - The library and player error states are still resolved where the error happens.
+    - The server's mood tags stay English, as server data under ADR-0165.
+- **Premises the pass contradicted (rule 5).** Step 4 assumed the pseudo-locales could be chosen
+  on the phone. They can't on the A12: it runs Android 12, which has no per-app languages, and
+  Samsung's language settings leave out the pseudo-locales even with developer options on. The
+  pass used temporary release builds that forced the locale in `MainActivity`; none was committed.
+  Point 6's per-app language setting needs Android 13 or later.
+- **Follow-up for the iPhone.** The Recap renderer in `familiar-apple`
+  (`Sources/FamiliarKit/RecapFrameRenderer.swift`) places its lines at fixed heights in the same
+  way. A language longer than English will collide there as it did on Android.
+- **Step 5 waits on ADR-0165's first reviewed language.**
 
 Extends [ADR-0165](ADR-0165-the-apple-clients-are-localized-and-the-server-stays-english.md), for
 [ADR-0184](ADR-0184-the-android-player-is-kotlin-and-compose-in-its-own-repository.md)'s Android
