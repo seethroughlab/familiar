@@ -15,7 +15,20 @@ Implementation:
   the history already in the log counted for nothing and Jeff's 347 never-played favourites would
   have had no priority on day one. Two tests caught it; point 3 now starts the first pass before
   any play.
-- **Not yet:** the NAS deploy, and the client halves (familiar-apple, familiar-android).
+- **Deployed to the NAS 2026-12-12** as main overlaid on the beta22 image (not a release); checked
+  live with `rotation_order` against Jeff's profile: 1,751 favourites, each once, the 248 with no play
+  in the log first. The came-up query took 17.5 ms over 27,287 tracks.
+- **Apple client built 2026-12-12** (familiar-apple#281): `LibraryDraw.rotation` in
+  `ShufflePreset.swift`, `offersShuffleRotation` in `ServerCapabilities.swift`, and Shuffle All,
+  widening, the scoped redraw, the shuffle toggle, Favorites and CarPlay's Favorites tab asking for
+  `rotation`. In TestFlight 1.8 (82). CarPlay is compiled, not yet driven.
+- **Shipped beside it** (familiar-apple#280): resume lands on the track last played rather than the
+  queue's first, and a tapped row with shuffle on keeps the rows above it (`QueueShuffle.starting`).
+  Both made a fair shuffle look like this one; see ADR-0027's Implementation block.
+- **Android client built 2026-12-12** (familiar-android#51): `ShuffleRotation` in `core`, the
+  library and Favorites shuffles asking for `rotation`. It already resumed and tapped correctly.
+- **Not yet:** a server release carrying it, Android Auto's Favorites, and re-measuring the
+  never-played favourites from the play log after a few weeks of listening.
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
 [ADR-0035](ADR-0035-weighted-shuffle-is-a-preset-the-server-applies.md),
