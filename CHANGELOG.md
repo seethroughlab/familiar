@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-beta26] - 2026-12-12
+
+One migration (`20261212_shuffle_passes` adds one table); the API contract stays at v1, and every
+app build keeps working. A plain shuffle now plays everything before it repeats anything, on every
+device the listener uses; pairing links carry every address a server is reached at; and a lossless
+track can be encoded for a metered network before the player asks for it.
+
+### Added
+
+- **A plain shuffle plays everything before repeating** (ADR-0195). `GET /api/v1/tracks/ids?shuffle=true&rotation=true`
+  (with `favorites=true` for Favorites, and `start_with` for a tapped track) puts first what has
+  not come up since this profile's current pass began, on any device: played, skipped or rejected
+  all count, an error does not. When everything has come up, a new pass starts. The first pass
+  starts before any play, so the history already in the log counts from the first shuffle. A
+  weighted shuffle preset still wins. Capability `shuffle.rotation`; one new table,
+  `shuffle_passes`. The iPhone and Mac apps use it from 1.8 (82), CarPlay included, and the
+  Android app and Android Auto from their next build. Before this, every shuffled queue was a fresh
+  draw, so across sessions about a fifth of a large Favorites never came up.
+- **A pairing link carries every address the server is reached at** (ADR-0187). The link adds
+  `alt=` addresses after the one the page was opened at: the device stream address (which
+  `docker/start.sh` sets from the host's LAN address), this machine's LAN addresses outside a
+  container, addresses recently used with the token, and any the owner adds under Pair a Device.
+  The apps try each until one answers as this server before sending the token. `PairingInfo.alternates`,
+  and `POST`/`DELETE /api/v1/auth/pairing/addresses`.
+- **AAC encodes prepared ahead of playback** (ADR-0189). `POST /api/v1/tracks/stream/prepare`
+  takes up to four track ids and starts encoding the lossless, uncached ones in the background, one
+  at a time across the server, so the next tracks on a metered network start without waiting.
+  Capability `stream.prepare`.
+- **The Android app's visualizers** can load the visualizer page (ADR-0192): its origin,
+  `https://appassets.androidplatform.net`, joins the CORS list.
+
+### Fixed
+
+- **Track search matches word by word** (#503). `GET /api/v1/tracks?search=`, `/tracks/ids` and
+  `/tracks/{id}/index` matched the whole search as one substring of one field, so "bloom beach
+  house", a title and an artist together, found nothing. Each word now has to appear in the title,
+  artist or album, and without an explicit `sort_by` the results are ranked: an exact title first,
+  then titles that start with or contain the search, then everything else. `%` and `_` are literal.
+- **A damaged AAC encode is cleared when a player reports it** (ADR-0188 point 5).
+  `report-playback-error` removed only the FLAC encode, so a broken `.aac.m4a` was answered "skip"
+  and kept being served. Both are cleared now, and the player is told to retry.
+
+### Changed
+
+- The list of operations the native clients generate now lives in this repository,
+  `backend/openapi-surface.yaml` (ADR-0184 point 3), and `lint_openapi.py` checks it.
+
 ## [0.2.0-beta25] - 2026-11-14
 
 Two migrations (`20261114_profile_discovery_state` and `20261114_similar_releases` add two tables
