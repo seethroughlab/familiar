@@ -28,8 +28,10 @@ Implementation:
 - **Android client built 2026-12-12** (familiar-android#51): `ShuffleRotation` in `core`, the
   library and Favorites shuffles asking for `rotation`, and Android Auto's Favorites rows and
   open-ended "play Familiar" too. It already resumed and tapped correctly.
-- **Not yet:** a server release carrying it, and re-measuring the
-  never-played favourites from the play log after a few weeks of listening.
+- **Released in v0.2.0-beta26** (2026-12-12); the NAS runs that image since the same day, no
+  longer the overlay.
+- **Not yet:** re-measuring the never-played favourites from the play log after a few weeks of
+  listening, and trying CarPlay and Android Auto in a car.
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
 [ADR-0035](ADR-0035-weighted-shuffle-is-a-preset-the-server-applies.md),
