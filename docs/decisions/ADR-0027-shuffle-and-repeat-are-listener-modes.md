@@ -23,6 +23,11 @@ Implementation:
 - Point 4's `playShuffled(_:)` keeps its meaning and now leaves the mode on (`:255`).
 - **Follow-ups not done:** the transport-affordance check across all three surfaces, and the
   annotation on ADR-0003's phase 4 bullet.
+- **Point 3 was half-built until 2026-12-12** (familiar-apple#280). `play(_:startingAt:)` kept the
+  tapped track but shuffled only the tracks *after* it, so a row tapped in the middle of a list
+  dropped every row above it from the queue. "The remainder" means the whole list except the pick;
+  `QueueShuffle.starting` now builds that, and the cursor starts at 0. Found while working on
+  [ADR-0195](ADR-0195-a-plain-shuffle-plays-everything-before-repeating.md).
 
 ## Context
 
