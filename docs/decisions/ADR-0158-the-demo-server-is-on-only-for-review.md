@@ -45,6 +45,16 @@ Implementation:
   of intent, not from the machine's state. A demo something woke is then still off, and the deploy
   puts it back. Both steps also log each machine's state and autostart, so the next surprise can be
   diagnosed (`fix/demo-off-means-autostart-off`).
+- **Play review needs the demo too, and the switch was only on the Apple side (2026-12-17).** The
+  Decision was written when App Store review was the demo's only audience; the Android player has
+  since reached Play review, which also uses `familiar-demo.fly.dev`. Point 2's switch lived only in
+  `familiar-apple/APP-REVIEW-NOTES.md`, so 0.3.0 (154) went to Play on 2026-12-13 with the demo off.
+  Play rejected it on 2026-12-17 as "Login Credentials", but its screenshot showed the setup
+  screen's "That server didn't respond in time": the machine had been stopped since 2026-12-13
+  00:59 UTC with autostart off. It was turned on the same day with the `--autostart=true` command.
+  Points 1 and 2 are read as applying to any store review: the same on, check and off commands now
+  open the review section of `familiar-android/play/README.md`, and the demo goes off only once
+  every pending review, Apple's and Play's, is approved.
 - **Numbered 0158, not 0156**: drafted as 0156 on a local `main` 15 commits behind `origin`, where
   0156 and 0157 were already the recap ADRs.
 
