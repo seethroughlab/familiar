@@ -7,11 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-One migration (`20261228_file_hashes` adds one table).
+## [0.2.0-beta28] - 2026-12-28
+
+One fix, for libraries that hold more than one copy of a file. One migration (`20261228_file_hashes`
+adds one table); the API contract stays at v1. The first sync after updating reads each copy in full
+once; later syncs are faster than before.
 
 ### Fixed
 
-- **Identical copies of a file no longer move its track on every sync.** A track with two or more
+- **Identical copies of a file no longer move its track on every sync** (#517). A track with two or more
   identical files was pointed at each copy in turn, every sync, and ended on whichever the scan
   reached last. Each time it was set active, so a track skipped in review came back if a copy of it
   existed; both files were read in full; and apps fetched the track again as changed. A track now
