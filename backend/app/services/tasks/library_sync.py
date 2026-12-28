@@ -243,6 +243,7 @@ async def _async_scan_worker(
         "marked_missing": 0,
         "still_missing": 0,
         "relocated": 0,
+        "duplicates": 0,
         "recovered": 0,
         "pending_review": 0,
         "compilation_albums": 0,
@@ -275,6 +276,7 @@ async def _async_scan_worker(
                 db,
                 scan_state=_SyncProgressAdapter(progress),
                 initial_import=initial_import,
+                library_paths=library_paths,
             )
 
             for library_path in library_paths:
@@ -290,6 +292,7 @@ async def _async_scan_worker(
                 results["marked_missing"] += scan_results.get("marked_missing", 0)
                 results["still_missing"] += scan_results.get("still_missing", 0)
                 results["relocated"] += scan_results.get("relocated", 0)
+                results["duplicates"] += scan_results.get("duplicates", 0)
                 results["recovered"] += scan_results.get("recovered", 0)
                 results["pending_review"] += scan_results.get("pending_review", 0)
                 results["skipped_unreadable"] += scan_results.get("skipped_unreadable", 0)
@@ -1000,7 +1003,11 @@ async def _async_folder_scan(
     try:
         maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with maker() as db:
-            scanner = LibraryScanner(db, initial_import=initial_import)
+            scanner = LibraryScanner(
+                db,
+                initial_import=initial_import,
+                library_paths=[Path(p) for p in library_paths_str],
+            )
             for library_path in (Path(p) for p in library_paths_str):
                 mine = [f for f in folders if f == library_path or library_path in f.parents]
                 if not mine:

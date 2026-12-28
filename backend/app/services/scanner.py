@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import logging
 import os
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,7 +15,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import AUDIO_EXTENSIONS, settings
-from app.db.models import Track, TrackAnalysis, TrackStatus
+from app.db.models import FileHash, Track, TrackAnalysis, TrackStatus
 from app.services import metadata_overrides
 from app.services.album_resolver import resolve_canonical_album
 from app.services.artist_resolver import resolve_canonical_artist
@@ -292,8 +293,17 @@ def _without_nul(value: Any) -> Any:
 class LibraryScanner:
     """Scans music library directories for audio files."""
 
-    def __init__(self, db: AsyncSession, scan_state=None, initial_import: bool = False):
+    def __init__(
+        self,
+        db: AsyncSession,
+        scan_state=None,
+        initial_import: bool = False,
+        library_paths: list[Path] | None = None,
+    ):
         self.db = db
+        # Every folder the library is made of. A scan looks at one at a time, and needs the others
+        # to know that a track kept in one of them has not moved because this one holds a copy.
+        self.library_paths = library_paths or []
         self.scan_state = scan_state  # Optional ScanState for progress updates
         # A library's first import: new files are active on arrival, not pending review. Decided by
         # the sync in the API process (`initial_import_complete` in app settings), not here.
@@ -382,6 +392,9 @@ class LibraryScanner:
         found_files = [p for p, _ in found_files_with_stats]
         logger.info(f"Discovered {len(found_files)} audio files")
 
+        found_stats = {str(p): stat for p, stat in found_files_with_stats}
+        known_hashes = await self._get_known_hashes()
+
         results = {
             "total": len(found_files),
             "new": 0,
@@ -392,6 +405,7 @@ class LibraryScanner:
             "still_missing": 0,   # Already missing, still not found
             "recovered": 0,       # Previously missing, now found
             "relocated": 0,       # Found at different path
+            "duplicates": 0,      # Identical copies of a file a track already has
             "pending_review": 0,  # New tracks awaiting user review
             "skipped_empty": 0,   # Zero-byte files rejected before insert
             "skipped_unreadable": 0,  # Listed, but could not be opened
@@ -400,6 +414,8 @@ class LibraryScanner:
         # Track IDs to queue for analysis after commit
         pending_analysis_ids: list[str] = []
 
+        # Paths of identical copies, which belong to a track kept at another path
+        duplicate_paths: set[str] = set()
 
         # Process found files
         processed = 0
@@ -440,6 +456,9 @@ class LibraryScanner:
                  if existing_track.file_modified_at and existing_track.file_size is not None:
                      expected_mtime = existing_track.file_modified_at.timestamp()
                      expected_size = existing_track.file_size
+            elif path_str in known_hashes:
+                expected_mtime = known_hashes[path_str].file_mtime
+                expected_size = known_hashes[path_str].file_size
 
             # A file the listing returned can still refuse to open. Found 2026-10-02 on a NAS share
             # mounted over SMB on macOS: a name with a decomposed é is listed, and stat and open
@@ -463,7 +482,8 @@ class LibraryScanner:
             # If hash is None, it matched the expectation (optimization)
             if file_hash is None:
                 # We know it exists because we passed expected_mtime
-                file_hash = existing_paths[path_str].file_hash
+                known = existing_paths.get(path_str) or known_hashes[path_str]
+                file_hash = known.file_hash
 
             if path_str not in existing_paths:
                 # Path not found - check if same file exists at different path (by hash)
@@ -478,12 +498,19 @@ class LibraryScanner:
                     old_file_exists = Path(old_path).exists()
                     is_collision = False
                     if old_file_exists:
-                        full_hash_new = await loop.run_in_executor(
-                            _file_executor, compute_full_hash, file_path
-                        )
-                        full_hash_old = await loop.run_in_executor(
-                            _file_executor, compute_full_hash, Path(old_path)
-                        )
+                        try:
+                            full_hash_new = await self._full_hash(
+                                file_path, file_stat, file_hash, known_hashes
+                            )
+                            full_hash_old = await self._full_hash(
+                                Path(old_path), found_stats.get(old_path), file_hash, known_hashes
+                            )
+                        except OSError as e:
+                            # Without both files there is no telling a copy from a collision. Leave
+                            # the track as it is and try again next scan.
+                            logger.warning(f"SKIP (unreadable: {e.strerror or e}): {path_str}")
+                            results["skipped_unreadable"] += 1
+                            continue
                         if full_hash_new != full_hash_old:
                             is_collision = True
                             # Store full hashes for future reference
@@ -504,11 +531,29 @@ class LibraryScanner:
                         from app.services.duplicate_detection import detect_duplicate_for_track
                         track.review_info = await detect_duplicate_for_track(self.db, track) or {}
                         results["pending_review"] += 1
+                    elif old_file_exists and self._still_in_library(
+                        old_path, library_path, found_paths if only is None else None
+                    ):
+                        # A second copy of a file the track still has, not a move. Following it
+                        # would move the track to whichever copy the scan reached last, on every
+                        # scan, so the track keeps its path and its status.
+                        logger.debug(f"DUPLICATE: {path_str} is a copy of {old_path}")
+                        duplicate_paths.add(path_str)
+                        results["duplicates"] += 1
                     else:
-                        # Genuine relocation (old file gone, or full hashes match)
+                        # Genuine relocation: the old file is gone, or no longer in the library
                         logger.info(f"RELOCATED (by hash): {Path(old_path).name} -> {path_str}")
                         existing.file_path = path_str
-                        existing.status = TrackStatus.ACTIVE
+                        existing.file_modified_at = file_mtime
+                        existing.file_size = file_size
+                        # Moving a file does not review it: only a track that was missing changes
+                        # status, so a skipped one stays skipped and a pending one stays pending.
+                        if existing.status in (TrackStatus.MISSING, TrackStatus.PENDING_DELETION):
+                            existing.status = (
+                                TrackStatus.PENDING_REVIEW
+                                if existing.review_info is not None
+                                else TrackStatus.ACTIVE
+                            )
                         existing.missing_since = None
                         results["relocated"] += 1
                         # Update path lookup so we don't process old path as missing
@@ -593,7 +638,7 @@ class LibraryScanner:
 
         # Build filename -> path map for relocated file search
         filename_to_path: dict[str, str] = {}
-        for path_str in found_paths:
+        for path_str in found_paths - duplicate_paths:
             filename = Path(path_str).name.lower()
             # Only use first occurrence to avoid ambiguity
             if filename not in filename_to_path:
@@ -640,16 +685,85 @@ class LibraryScanner:
         if self.scan_state and (results["marked_missing"] > 0 or results["still_missing"] > 0):
             self.scan_state.set_cleanup(results["marked_missing"], results["still_missing"])
 
+        if only is None:
+            await self._forget_hashes(
+                p for p in known_hashes
+                if p not in found_paths and Path(p).is_relative_to(library_path)
+            )
+
         await self.db.commit()
 
         logger.info(
             f"Scan complete: {results['new']} new, {results['updated']} updated, "
             f"{results['relocated']} relocated, {results['recovered']} recovered, "
             f"{results['marked_missing']} marked missing, {results['still_missing']} still missing, "
-            f"{results['unchanged']} unchanged"
+            f"{results['unchanged']} unchanged, {results['duplicates']} duplicate files"
         )
 
         return results
+
+    def _still_in_library(
+        self, path_str: str, library_path: Path, found_paths: set[str] | None
+    ) -> bool:
+        """Whether a file that exists is one the library holds.
+
+        `found_paths` is what a scan of the whole of `library_path` listed, and decides for a path
+        under it: a file in a hidden folder exists and is not in the library. Without a listing
+        (a scan of some folders) or for another library folder, being under one is the answer.
+        """
+        path = Path(path_str)
+        if found_paths is not None and path.is_relative_to(library_path):
+            return path_str in found_paths
+        return any(path.is_relative_to(root) for root in [library_path, *self.library_paths])
+
+    async def _get_known_hashes(self) -> dict[str, FileHash]:
+        result = await self.db.execute(select(FileHash))
+        return {row.file_path: row for row in result.scalars()}
+
+    async def _full_hash(
+        self,
+        path: Path,
+        stat: os.stat_result | None,
+        file_hash: str,
+        known_hashes: dict[str, FileHash],
+    ) -> str:
+        """The hash of a whole file, read once and remembered until its size or mtime changes.
+
+        Telling a copy from a partial-hash collision needs both files read in full. Unremembered,
+        that was every duplicate in the library read again on every sync.
+        """
+        loop = asyncio.get_event_loop()
+        if stat is None:
+            stat = await loop.run_in_executor(_file_executor, path.stat)
+        path_str = str(path)
+        known = known_hashes.get(path_str)
+        if (
+            known is not None
+            and known.file_hash == file_hash
+            and known.file_size == stat.st_size
+            and abs(known.file_mtime - stat.st_mtime) < 0.001
+            and os.environ.get("FORCE_REHASH", "0") != "1"
+        ):
+            return known.full_hash
+
+        full_hash = await loop.run_in_executor(_file_executor, compute_full_hash, path)
+        if known is None:
+            known = FileHash(file_path=path_str)
+            self.db.add(known)
+            known_hashes[path_str] = known
+        known.file_hash = file_hash
+        known.file_size = stat.st_size
+        known.file_mtime = stat.st_mtime
+        known.full_hash = full_hash
+        return full_hash
+
+    async def _forget_hashes(self, paths: Iterable[str]) -> None:
+        """Drop what is remembered about files that are gone."""
+        gone = list(paths)
+        for start in range(0, len(gone), 1000):
+            await self.db.execute(
+                delete(FileHash).where(FileHash.file_path.in_(gone[start : start + 1000]))
+            )
 
     async def cleanup_orphaned_tracks(self, configured_paths: list[Path]) -> dict[str, int]:
         """Mark tracks as missing if they're not under any configured library path.

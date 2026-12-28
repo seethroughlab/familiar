@@ -223,6 +223,24 @@ ANALYSIS_FEATURE_COLUMNS = [
 ]
 
 
+class FileHash(Base):
+    """What the scanner learned by reading a whole file, so it need not read it again.
+
+    Only files that share a partial hash with a track at another path are read in full: identical
+    copies, and the rare collision. A row holds while the file's size and mtime do; it is a cache,
+    and losing it costs one read per file.
+    """
+
+    __tablename__ = "file_hashes"
+
+    file_path: Mapped[str] = mapped_column(String(1000), primary_key=True)
+    file_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    full_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # The raw st_mtime, not a DateTime: compared for equality, never shown.
+    file_mtime: Mapped[float] = mapped_column(Float, nullable=False)
+
+
 class TrackAnalysis(Base):
     """Versioned audio analysis with typed feature columns and vector embedding."""
 
