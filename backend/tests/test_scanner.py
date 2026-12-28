@@ -225,9 +225,10 @@ class TestLibraryScanner:
             # artist2/album1/comedy_intro.mp3,
             # artist3/album1/celebration.mp3, artist3/album1/epic_boss_battle.mp3
             assert results["total"] == 9
-            # 8 are new, last one matches hash of electronic_short (relocated)
+            # 8 are new, last one is a copy of electronic_short
             assert results["pending_review"] == 8
-            assert results["relocated"] == 1
+            assert results["duplicates"] == 1
+            assert results["relocated"] == 0
 
     async def test_scan_creates_tracks_with_metadata(self, clean_db):
         """Scanned tracks should have correct metadata from subdirectories."""
@@ -594,7 +595,8 @@ class TestLibraryScanner:
             assert results["total"] == 9
             # 8 unique files (electronic_short_relocated is a duplicate)
             assert results["pending_review"] == 8
-            assert results["relocated"] == 1  # The duplicate
+            assert results["duplicates"] == 1
+            assert results["relocated"] == 0
 
 
 @pytest.mark.asyncio(loop_scope="function")

@@ -78,10 +78,7 @@ class TestScanner:
     async def test_after_the_first_import_new_files_are_reviewed_as_before(self, clean_db, library):
         results = await LibraryScanner(clean_db, initial_import=False).scan(library)
         statuses = await _statuses(clean_db)
-        # The fixture's identical copy (`electronic_short_relocated.mp3`) is handled as a relocation,
-        # as it always was; every genuinely new file waits for review.
-        statuses.pop("electronic_short_relocated.mp3", None)
-        statuses.pop("electronic_short.mp3", None)
+        # The fixture's identical copy is no second track, and does not approve the first one.
         assert set(statuses.values()) == {TrackStatus.PENDING_REVIEW}
         assert results["pending_review"] == 8 and results["new"] == 0
 

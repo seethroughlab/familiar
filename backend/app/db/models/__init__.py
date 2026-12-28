@@ -42,7 +42,7 @@ from .profiles import (
     ProfilePlayHistory,
     ShufflePass,
 )
-from .tracks import ANALYSIS_FEATURE_COLUMNS, Track, TrackAnalysis, TrackVideo
+from .tracks import ANALYSIS_FEATURE_COLUMNS, FileHash, Track, TrackAnalysis, TrackVideo
 
 __all__ = [
     # Base
@@ -63,6 +63,7 @@ __all__ = [
     "ExternalAlbumCache",
     "ArtistImage",
     "ExternalArtistImageCache",
+    "FileHash",
     "FrontendLog",
     "KVEntry",
     "KVListItem",
