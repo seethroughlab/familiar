@@ -1,4 +1,5 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import (
@@ -85,6 +86,21 @@ def create_task_engine_session() -> tuple[AsyncEngine, async_sessionmaker[AsyncS
         autoflush=False,
     )
     return task_engine, task_session_maker
+
+
+@asynccontextmanager
+async def task_session() -> AsyncIterator[AsyncSession]:
+    """One short piece of background database work: a session whose engine is disposed on exit.
+
+    For a task that reads, spends a long time on the network, then writes. Open one of these for
+    the read and another for the write, so no connection is held in between.
+    """
+    task_engine, task_session_maker = create_task_engine_session()
+    try:
+        async with task_session_maker() as session:
+            yield session
+    finally:
+        await task_engine.dispose()
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
