@@ -172,8 +172,11 @@ def source_enabled(source: str) -> bool:
 
 
 def get_recorder() -> SourceHealthRecorder:
-    """A recorder backed by its own engine, per the class docstring."""
-    from app.db.session import create_task_engine_session
+    """A recorder on its own sessions, per the class docstring.
 
-    _engine, session_factory = create_task_engine_session()
-    return SourceHealthRecorder(session_factory)
+    `task_session` disposes its engine after each use. A recorder has no close of its own, so an
+    engine made here would never be disposed, and every batch would leave its pool behind.
+    """
+    from app.db.session import task_session
+
+    return SourceHealthRecorder(task_session)

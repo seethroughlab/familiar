@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-beta27] - 2026-12-28
+
+One fix, for a server that slowly stops answering. No migration, and the API contract stays at v1.
+
+### Fixed
+
+- **A silent MusicBrainz connection no longer uses up the database's connections** (#516). The
+  MusicBrainz library sets no timeout and allows one request at a time, so one connection that went
+  quiet blocked every later lookup until a restart. Each background artist-photo lookup waited behind
+  it holding a database connection, and paging through the artist list starts one per page. In time
+  Discover and the MCP tools failed with "too many clients already" or "Internal server error". Each
+  MusicBrainz request now gives up after 20 seconds of silence, the photo lookup holds no connection
+  while it waits, and an artist already being looked up is not queued again. If your server shows
+  this, restarting it clears it until you update.
+- The discovery health recorder closes its database connections after each use.
+
 ## [0.2.0-beta26] - 2026-12-12
 
 One migration (`20261212_shuffle_passes` adds one table); the API contract stays at v1, and every

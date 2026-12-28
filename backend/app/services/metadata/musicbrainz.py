@@ -23,6 +23,41 @@ musicbrainzngs.set_useragent(
 # Rate limiting: MusicBrainz allows 1 request per second
 musicbrainzngs.set_rate_limit(limit_or_interval=1.0)
 
+#: Seconds a MusicBrainz socket may be silent before the attempt fails and is retried.
+REQUEST_TIMEOUT_SECONDS = 20.0
+
+
+class _OpenerWithTimeout:
+    """The one method `musicbrainzngs` calls on its URL opener, with a timeout added."""
+
+    def __init__(self, opener: Any) -> None:
+        self._opener = opener
+
+    def open(self, req: Any, body: Any = None) -> Any:
+        return self._opener.open(req, body, timeout=REQUEST_TIMEOUT_SECONDS)
+
+
+def _add_request_timeout() -> None:
+    """Give every `musicbrainzngs` request a timeout; the library has none and no setting for one.
+
+    Its rate limiter holds a process-wide lock *while the request runs*, so one connection that goes
+    quiet stops every MusicBrainz call in the server until a restart. That happened on the NAS in
+    December 2026: the callers waiting behind it held 195 of Postgres's 200 connections.
+
+    The library already retries `socket.timeout`; it only never raised one. Done here rather than
+    with `socket.setdefaulttimeout`, which would change every other socket in the process.
+    """
+    library: Any = musicbrainzngs.musicbrainz
+    original = library._safe_read
+
+    def safe_read(opener: Any, *args: Any, **kwargs: Any) -> Any:
+        return original(_OpenerWithTimeout(opener), *args, **kwargs)
+
+    library._safe_read = safe_read
+
+
+_add_request_timeout()
+
 
 #: **MusicBrainz calls run here, never on the default executor.** `musicbrainzngs` serialises every
 #: request behind a one-per-second limit and retries a 503 with backoff, so a call can block its thread

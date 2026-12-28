@@ -827,9 +827,9 @@ async def _background_resolve_full_chain(
     """Run the full Wikipedia + MB + Wikidata chain for ``items``, persisting results.
 
     Each item is ``(name, hint)`` where ``hint`` is the seed artist used for
-    Wikipedia opensearch disambiguation. Spawns its own engine + session via
-    ``create_task_engine_session()`` so it doesn't share the request's
-    session. Negative-caches every input so subsequent dashboard loads hit
+    Wikipedia opensearch disambiguation. Uses its own short sessions
+    (``task_session``), one to read and one to write, never the request's.
+    Negative-caches every input so subsequent dashboard loads hit
     the cache instantly. No time pressure: MB's 1 RPS is fine off the
     request path.
     """
@@ -837,77 +837,91 @@ async def _background_resolve_full_chain(
         return
 
     # Late import to avoid a top-level circular dep with app.db.session
-    from app.db.session import create_task_engine_session
+    from app.db.session import task_session
 
     names = [name for name, _ in items]
     hint_by_name = {name: hint for name, hint in items}
 
-    engine, session_maker = create_task_engine_session()
     try:
-        async with session_maker() as db:
-            cached_image, cached_by_norm, _ = await _read_cached(db, names)
-            misses = [n for n in names if n not in cached_image]
-            if not misses:
-                return
+        async with task_session() as db:
+            cached_image, _, _ = await _read_cached(db, names)
+        misses = [n for n in names if n not in cached_image]
+        if not misses:
+            return
 
-            fresh: dict[str, str | None] = {}
-            async with httpx.AsyncClient(
-                headers={"User-Agent": USER_AGENT}
-            ) as client:
-                # Wikipedia direct + opensearch chain for each miss.
-                wiki_tasks = {
-                    name: asyncio.create_task(
-                        _resolve_via_wikipedia(
-                            name, client, hint=hint_by_name.get(name)
-                        )
-                    )
+        # **No session is open from here until the write.** MusicBrainz answers one request a second
+        # for the whole server, so this can take minutes. One session around all of it kept a
+        # connection per scheduled page, and paging through the artist list used up Postgres.
+        fresh: dict[str, str | None] = {}
+        async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
+            # Wikipedia direct + opensearch chain for each miss.
+            urls = await asyncio.gather(
+                *(
+                    _resolve_via_wikipedia(name, client, hint=hint_by_name.get(name))
                     for name in misses
-                }
-                await asyncio.gather(
-                    *wiki_tasks.values(), return_exceptions=True
-                )
+                ),
+                return_exceptions=True,
+            )
+        still_missing: list[str] = []
+        for name, url in zip(misses, urls, strict=True):
+            if isinstance(url, str):
+                fresh[name] = url
+            else:
+                still_missing.append(name)
 
-                still_missing: list[str] = []
-                for name, task in wiki_tasks.items():
-                    try:
-                        url = task.result() if task.done() else None
-                    except Exception:
-                        url = None
-                    if url is not None:
-                        fresh[name] = url
-                    else:
-                        still_missing.append(name)
+        # MB + Wikidata chain — slow (1 RPS) but no time budget. Its own client, so the Wikipedia
+        # connections above are closed rather than kept through the wait.
+        async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
+            for name in still_missing:
+                try:
+                    fresh[name] = await _resolve_via_musicbrainz(name, None, client)
+                except Exception as e:
+                    logger.debug(f"background MB resolve failed for {name}: {e}")
+                    fresh[name] = None
 
-                # MB + Wikidata chain — slow (1 RPS) but no time budget.
-                for name in still_missing:
-                    try:
-                        fresh[name] = await _resolve_via_musicbrainz(
-                            name, None, client
-                        )
-                    except Exception as e:
-                        logger.debug(f"background MB resolve failed for {name}: {e}")
-                        fresh[name] = None
-
+        async with task_session() as db:
+            # Read again: the rows from the first session are detached, and may have changed since.
+            _, cached_by_norm, _ = await _read_cached(db, list(fresh))
             await _persist_results(db, fresh, cached_by_norm)
             await db.commit()
     except Exception as e:
         logger.warning(f"Background artist image resolution failed: {e}")
-    finally:
-        await engine.dispose()
+
+
+#: Normalized names a background task is resolving now. Without this, every load of a page
+#: scheduled its unresolved artists again behind the first task's one-per-second queue.
+_in_flight: set[str] = set()
+
+#: The tasks themselves. A task with no reference can be collected mid-run.
+_background_tasks: set[asyncio.Task[None]] = set()
 
 
 def schedule_background_resolve(
     items: list[tuple[str, str | None]] | list[str],
-) -> asyncio.Task | None:
+) -> asyncio.Task[None] | None:
     """Fire-and-forget background resolution for ``items``.
 
     ``items`` is a list of ``(name, hint)`` tuples (or bare names — in which
-    case hints are None). Safe to call from a request handler — the task
+    case hints are None). Names already being resolved are left out; returns None
+    if that leaves nothing. Safe to call from a request handler — the task
     lives independently of the request's session/lifecycle.
     """
-    if not items:
+    pairs: dict[str, tuple[str, str | None]] = {}
+    for item in items:
+        name, hint = (item, None) if isinstance(item, str) else item
+        normalized = normalize_artist_name(name)
+        if normalized not in _in_flight:
+            pairs.setdefault(normalized, (name, hint))
+    if not pairs:
         return None
-    pairs: list[tuple[str, str | None]] = [
-        (i, None) if isinstance(i, str) else i for i in items
-    ]
-    return asyncio.create_task(_background_resolve_full_chain(pairs))
+
+    task = asyncio.create_task(_background_resolve_full_chain(list(pairs.values())))
+    _in_flight.update(pairs)
+    _background_tasks.add(task)
+
+    def finished(done: asyncio.Task[None]) -> None:
+        _in_flight.difference_update(pairs)
+        _background_tasks.discard(done)
+
+    task.add_done_callback(finished)
+    return task
