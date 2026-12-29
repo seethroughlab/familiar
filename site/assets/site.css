@@ -207,6 +207,10 @@ a:hover { text-decoration: underline; }
 .feature-shot img { width: 100%; height: auto; display: block; }
 .feature-shot:hover { border-color: var(--accent-purple); }
 
+/* Three phones take the space of one Mac window. */
+.feature-phones { flex: 1 1 58%; min-width: 0; display: flex; gap: 14px; }
+.feature-phones .feature-shot { flex: 1 1 0; }
+
 /* Illustrations sit smaller than screenshots on purpose: a drawing is atmosphere, and giving
    it the same weight as evidence overstates it. */
 .feature-art { flex: 0 0 240px; width: 240px; height: auto; }
@@ -265,6 +269,7 @@ a:hover { text-decoration: underline; }
 @media (max-width: 760px) {
   .feature-block,
   .feature-block:nth-of-type(even) { flex-direction: column; gap: 20px; margin-bottom: 40px; }
+  .feature-phones { flex: none; width: 100%; gap: 10px; }
   .feature-art { flex: none; width: 180px; align-self: center; }
 }
 
