@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The four pages agree with each other and with the product (ADR-0146's cleanup, 2026-10-03).
+ * The pages agree with each other and with the product (ADR-0146's cleanup, 2026-10-03).
  *
  * Each case here was a defect on the live site: three different navs, one with an "Ask" link to
  * the features section; a FAQ that linked the App Store review demo and said "One compose up"; a
@@ -11,7 +11,7 @@ import { join } from 'node:path';
  * with ADR-0159, and the pages now say nothing of it); and a visualizer page
  * whose renderer split every sentence into its own paragraph and linked ADRs at paths that 404.
  */
-const PAGES = ['index.html', 'faq.html', 'privacy.html', 'visualizers.html'];
+const PAGES = ['index.html', 'faq.html', 'privacy.html', 'visualizers.html', 'stats.html'];
 const NAV = ['Features', 'Compare', 'FAQ', 'Install'];
 
 test.describe('every page', () => {

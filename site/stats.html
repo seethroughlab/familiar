@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Linked from nowhere on purpose. The numbers are public on GitHub; this only keeps a history. -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Download numbers — Familiar</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/stats.css">
+</head>
+<body>
+
+<nav class="topnav" aria-label="Primary">
+  <a class="topnav-brand" href="./">
+    <img src="./assets/icon.svg" alt="" aria-hidden="true">
+    <span>Familiar</span>
+  </a>
+  <div class="topnav-links">
+    <a href="./#features">Features</a>
+    <a href="./#comparison">Compare</a>
+    <a href="./faq.html">FAQ</a>
+    <a href="./#install" class="topnav-install">Install</a>
+  </div>
+</nav>
+
+<main id="top">
+
+<header class="hero" style="padding-bottom: 24px;">
+  <div class="hero-body">
+    <h1 class="hero-title">Download numbers</h1>
+    <p class="hero-tagline" id="stats-status">Loading…</p>
+  </div>
+</header>
+
+<section>
+  <p>These are public counts from GitHub, saved once a day. They count downloads, not people: Familiar servers report nothing back, so nobody can see how many are running.</p>
+  <div class="stat-grid" id="stat-grid"></div>
+</section>
+
+<section>
+  <h2>By release</h2>
+  <p>Downloads of each release so far. The numbered file is the one the Mac app fetches to update itself. The plain file is the website’s download link. Until the end of 2026 the website pointed to the numbered file, so older releases mix the two.</p>
+  <div class="stats-scroll"><table class="stats-table" id="by-release"></table></div>
+</section>
+
+<section>
+  <details>
+    <summary>Every saved day</summary>
+    <div class="stats-scroll"><table class="stats-table" id="by-day"></table></div>
+  </details>
+</section>
+
+</main>
+
+<footer>
+  <p>MIT-licensed · <a href="https://github.com/seethroughlab/familiar" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/seethroughlab/familiar/tree/main/docs" target="_blank" rel="noopener">Docs</a> · <a href="./faq.html">FAQ</a> · <a href="./privacy.html">Privacy</a> · <a href="https://github.com/seethroughlab/familiar/issues" target="_blank" rel="noopener">Report a bug</a></p>
+</footer>
+
+<script src="./assets/stats.js"></script>
+</body>
+</html>
