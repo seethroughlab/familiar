@@ -1,6 +1,6 @@
 # ADR-0120: A Weighted Shuffle Applies to the Queue That Is Playing
 
-Status: accepted
+Status: accepted — point 4 on turning shuffle off superseded by [ADR-0196](ADR-0196-shuffle-off-returns-to-the-lists-own-order.md)
 
 Date: 2026-09-16
 

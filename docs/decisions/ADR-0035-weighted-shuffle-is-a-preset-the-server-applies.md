@@ -1,6 +1,6 @@
 # ADR-0035: Weighted Shuffle Is a Preset the Server Applies
 
-Status: accepted
+Status: accepted — point 3 superseded by [ADR-0196](ADR-0196-shuffle-off-returns-to-the-lists-own-order.md)
 
 Date: 2026-08-06
 
