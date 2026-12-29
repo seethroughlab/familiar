@@ -55,6 +55,14 @@ Implementation:
   embedded, on the first submission; the integration check passes. **Not yet seen end to end:**
   an installed release offered and installing the next one, which needs two releases that both
   carry Sparkle.
+- **Signing certificate replaced 2026-12-28; the new one expires 2028-01-28.** The one described
+  under Consequences, which expires 2027-02-01, is succeeded by a Developer ID Application
+  certificate issued under Apple's G2 intermediate (SHA-1 `B9E13904…A645BA`), and
+  `DEVELOPER_ID_P12` and `DEVELOPER_ID_P12_PASSWORD` were set again from it. **This is now a yearly
+  job:** Apple issues G2 certificates for one year, not five. Export only the new identity, because
+  both have the same name and the release job takes the first it finds in the p12. Let the old one
+  expire rather than revoke it: Apple says apps signed with a revoked certificate no longer launch.
+  Not yet used by a release; the first one after this date is the test.
 
 Extends [ADR-0131](ADR-0131-the-server-is-its-own-app.md)
 
