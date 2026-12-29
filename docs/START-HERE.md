@@ -10,8 +10,8 @@ CI (`scripts/check_docs.py`), so if it is here, it exists.
 
 A self-hosted music library server. It scans a local collection, analyses every track's audio —
 energy, valence, tempo, key, a CLAP embedding of how it sounds — and uses that analysis to build
-playlists, radio, an ambient mode and recommendations. Listening happens in native Mac and iPhone
-apps. The browser is an administration tool.
+playlists, radio, an ambient mode and recommendations. Listening happens in native Mac, iPhone and
+Android apps. The browser is an administration tool.
 
 ## What this repository owns
 
@@ -24,7 +24,8 @@ apps. The browser is an administration tool.
 | The first-party visualizer documents | `packages/visualizers/` | Sandboxed documents, built here, shipped inside the Mac app |
 | The website | `site/` | Cloudflare Pages |
 
-**Not here:** the Mac and iPhone apps are `familiar-apple`, a sibling repository. They consume this
+**Not here:** the Android app is `familiar-android`, and the Mac and iPhone apps are `familiar-apple`,
+sibling repositories. The Apple apps consume this
 server through a Swift client generated from `backend/openapi.json`, and they ship the visualizer
 documents built here. Nothing in this repository runs on a phone.
 
