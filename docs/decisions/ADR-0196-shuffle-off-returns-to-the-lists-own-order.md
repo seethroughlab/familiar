@@ -11,7 +11,11 @@ Implementation:
   the list across a relaunch, `PlayerViewModel.refill` for the switch. Checked on a Galaxy A12
   against the server's log: shuffle off went on to the next two tracks of the album playing, and
   shuffle on after a relaunch drew from the whole library.
-- **Not yet:** Android Favorites, and the iPhone and Mac.
+- **Android Favorites** (familiar-android#57, merged 2026-12-29 for 0.3.1): the server's shuffled order
+  is queued with each track's place in the Favorites list, so shuffle off goes on from there. Checked
+  on a Galaxy A12: shuffle off went on to the next favourite in the list, and an album played with
+  shuffle on stayed on the album, in order.
+- **Not yet:** the iPhone and Mac.
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
 [ADR-0035](ADR-0035-weighted-shuffle-is-a-preset-the-server-applies.md),
