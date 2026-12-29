@@ -1,0 +1,67 @@
+name: Collect download stats
+
+# GitHub shows running totals and keeps no history, so this writes them down once a day to
+# `stats.json` on the `stats` branch, which site/stats.html reads. A branch of its own, like
+# `appcast`, so a day's numbers are neither a commit on main nor a deploy of the site.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-stats
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the history
+        run: |
+          set -euo pipefail
+          # ls-remote answers 2 only when the branch is absent. Any other failure stops here, so a
+          # network error can never be mistaken for "no history yet" and start the file again.
+          rc=0
+          git ls-remote --exit-code --heads origin stats >/dev/null || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth=1 origin stats
+            git worktree add -q --detach ../stats FETCH_HEAD
+          elif [ "$rc" = 2 ]; then
+            git worktree add -q --detach ../stats
+            git -C ../stats switch -q --orphan stats
+          else
+            exit "$rc"
+          fi
+
+      - name: Read today's numbers
+        id: read
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          rc=0
+          python3 site/scripts/collect-stats.py ../stats/stats.json || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # 2 is "all but the Docker count": save the day, then fail in the last step.
+          [ "$rc" = 0 ] || [ "$rc" = 2 ]
+
+      - name: Save them
+        run: |
+          set -euo pipefail
+          cd ../stats
+          git add stats.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Stats for $(date -u +%F)"
+          git push -q origin HEAD:refs/heads/stats
+
+      - name: Fail if the Docker count was missing
+        if: steps.read.outputs.rc == '2'
+        run: |
+          echo "::error::GitHub's package page no longer gives a Docker count; see parse_docker_pulls"
+          exit 1

@@ -5,7 +5,11 @@ Status: accepted
 Date: 2026-10-03
 
 Implementation:
-- **Accepted 2026-10-03**, as written. Not yet built.
+- **Accepted 2026-10-03**, as written.
+- Points 1 and 2 are in `release.yml`; beta28 was served from the fixed URL on 2026-12-29.
+- **Point 3, 2026-12-29:** the site's install step and `docs/FAMILIAR-SERVER.md` link the fixed URL.
+  Until then both still named the versioned file, which the updater also fetches, so its download
+  count mixes updates with new installs up to that date (`site/stats.html`).
 
 Extends [ADR-0135](ADR-0135-familiar-server-is-a-separate-app.md);
 closes the follow-up in [ADR-0143](ADR-0143-the-install-section-is-a-three-step-chooser.md)

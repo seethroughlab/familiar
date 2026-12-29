@@ -17,8 +17,8 @@ For Docker on a Mac, or on anything else, see [INSTALLATION.md](INSTALLATION.md)
 
 ## Install
 
-1. Open the [releases page](https://github.com/seethroughlab/familiar/releases), and under the newest
-   release's **Assets** download `Familiar-Server-<version>.dmg`.
+1. Download [Familiar-Server.dmg](https://github.com/seethroughlab/familiar/releases/latest/download/Familiar-Server.dmg),
+   which is always the current release.
 2. Open it and drag **Familiar Server** to **Applications**.
 3. Open Familiar Server from Applications. It has no window and no Dock icon: it lives in the menu
    bar, as a house with a music note.

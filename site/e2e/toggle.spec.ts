@@ -99,6 +99,9 @@ test.describe('install platform chooser', () => {
     await expect(page.locator('#p-macos')).toContainText('Familiar Server');
     await expect(page.locator('#p-macos')).not.toContainText('Docker Desktop');
     await expect(page.locator('#p-macos pre')).toHaveCount(0);
+    // ADR-0148's stable name. The updater fetches the versioned file, so linking that one here would
+    // mix new installs into the update counts on stats.html.
+    await expect(page.locator('#p-macos a[href$="/releases/latest/download/Familiar-Server.dmg"]')).toHaveCount(1);
     // The memory note is for Docker machines; Familiar Server has no such switch.
     await expect(page.locator('.unless-server[data-server="mac"]')).toBeHidden();
     await page.getByRole('tab', { name: 'Linux & NAS' }).click();

@@ -841,6 +841,9 @@ jobs:
         working-directory: packages/web
         run: npx playwright install --with-deps chromium
 
+      - name: Download stats collector tests
+        run: python3 site/scripts/test_collect_stats.py
+
       - name: Run site tests
         working-directory: packages/web
         run: npx playwright test --config=../../site/playwright.config.ts

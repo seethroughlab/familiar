@@ -1,0 +1,19 @@
+/* stats.html only. #16a34a is the site's green one step down, which passes contrast as a line. */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.stat-card { position: relative; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; }
+.stat-card h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.stat-value { font-size: 32px; font-weight: 600; line-height: 1.3; }
+.stat-delta, .stat-note { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.stat-note { margin-top: 8px; }
+.stat-card svg { display: block; width: 100%; height: 96px; margin-top: 12px; overflow: visible; touch-action: pan-y; }
+.stat-card svg:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 4px; }
+.stat-line { fill: none; stroke: #16a34a; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stat-dot { fill: #16a34a; stroke: var(--bg-secondary); stroke-width: 2; }
+.stat-axis { stroke: var(--border-color); stroke-width: 1; }
+.stat-tick { fill: var(--text-secondary); font-size: 11px; }
+.stats-scroll { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stats-table th, .stats-table td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.stats-table th { color: var(--text-secondary); font-weight: 500; }
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+.stats-table td { font-variant-numeric: tabular-nums; }

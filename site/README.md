@@ -3,7 +3,7 @@
 Plain static site for [familiar.seethroughlab.com](https://familiar.seethroughlab.com). Deployed to
 **Cloudflare Pages** on push to `main` (see `.github/workflows/cloudflare-pages.yml`).
 
-No generator and no build step: four HTML pages, a stylesheet and one small script do not justify a toolchain
+No generator and no build step: five HTML pages, a stylesheet and one small script do not justify a toolchain
 ([ADR-0039](../docs/decisions/ADR-0039-the-website-is-rebuilt-in-place.md) point 1). Release notes,
 a blog or rendered docs are what would reverse that — see point 6 before adding one.
 
@@ -13,6 +13,9 @@ a blog or rendered docs are what would reverse that — see point 6 before addin
   `e2e/pages.spec.ts` checks they still do.
 - `visualizers.html` — **generated** from `docs/VISUALIZER_API.md` by `scripts/render-docs.py`
   (ADR-0103). Edit the Markdown and re-render; never edit the HTML.
+- `stats.html` — download counts over time, linked from nowhere and marked `noindex`.
+  `.github/workflows/collect-stats.yml` runs `scripts/collect-stats.py` once a day and commits
+  `stats.json` to the `stats` branch, which the page reads; there is no deploy per day.
 - `assets/install.js` — the install section's two choosers (ADR-0143). It only hides; with no
   JavaScript every path is shown.
 - `e2e/` — Playwright tests, run by CI's **Site Test** job:
