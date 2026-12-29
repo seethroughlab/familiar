@@ -15,7 +15,14 @@ Implementation:
   is queued with each track's place in the Favorites list, so shuffle off goes on from there. Checked
   on a Galaxy A12: shuffle off went on to the next favourite in the list, and an album played with
   shuffle on stayed on the album, in order.
-- **Not yet:** the iPhone and Mac.
+- **iPhone and Mac** (familiar-apple#285, merged 2026-12-29, for the version after 1.8):
+  `FamiliarPlayer.logicalOrderIsDrawn` says when the order held is the server's draw, and
+  `ServerListOrderSource` answers for the list's own. Favorites keep the order their screen handed
+  over and ask nothing. Their fallback is `/favorites`, because `/tracks/ids?favorites=true` lists
+  favourites in library order. Checked on an iPhone 13 Pro: shuffle off in Favorites, in the
+  library, and in the library after a relaunch each went on to the next track in the list.
+- **Not yet checked on a device:** the Mac app, CarPlay, searches, and shuffle off away from the
+  server.
 
 Extends [ADR-0027](ADR-0027-shuffle-and-repeat-are-listener-modes.md),
 [ADR-0035](ADR-0035-weighted-shuffle-is-a-preset-the-server-applies.md),
