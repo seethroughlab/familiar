@@ -30,6 +30,9 @@ Implementation:
   open-ended "play Familiar" too. It already resumed and tapped correctly.
 - **Released in v0.2.0-beta26** (2026-12-12); the NAS runs that image since the same day, no
   longer the overlay.
+- **Side effect found 2026-12-29:** the rotation is installed as a weighted order is, so turning a
+  plain library or Favorites shuffle off no longer went back to the list's order. [ADR-0196](ADR-0196-shuffle-off-returns-to-the-lists-own-order.md)
+  decides that it does.
 - **Not yet:** re-measuring the never-played favourites from the play log after a few weeks of
   listening, and trying CarPlay and Android Auto in a car.
 
