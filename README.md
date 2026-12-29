@@ -18,11 +18,11 @@
 | Self-hosted / no cloud | Yes | Yes | Yes | Partial |
 | Music video playback | Yes | — | Yes | Yes |
 | Smart playlists | Rules-based | — | — | Yes |
-| Native Mac/iPhone clients | Yes | — | Apps | Apps |
+| Native Mac/iPhone/Android clients | Yes | — | Apps | Apps |
 
 ## Screenshots
 
-**Listening happens in the Mac and iPhone apps** ([`familiar-apple`](https://github.com/seethroughlab/familiar-apple)). The browser is the management surface — the two are deliberately different tools, not the same app twice.
+**Listening happens in the Mac, iPhone and Android apps** ([`familiar-apple`](https://github.com/seethroughlab/familiar-apple), and [Google Play](https://play.google.com/store/apps/details?id=com.seethroughlab.familiar) for Android). The browser is the management surface — the two are deliberately different tools, not the same app twice.
 
 ### The apps
 
@@ -128,8 +128,9 @@ with one card per provider.
 - **Cloud backup** - S3 Glacier Deep Archive backup (~$1/TB/month) with scheduled backups and restore
 
 ### Native Clients & Remote Access
-- **Mac and iPhone clients** - Listening happens in the native apps from
-  [`familiar-apple`](https://github.com/seethroughlab/familiar-apple)
+- **Mac, iPhone and Android clients** - Listening happens in the native apps from
+  [`familiar-apple`](https://github.com/seethroughlab/familiar-apple) and on
+  [Google Play](https://play.google.com/store/apps/details?id=com.seethroughlab.familiar)
 - **Offline listening** - Native clients handle downloaded tracks and mobile playback
 - **Lock screen controls** - Media notifications and controls in the native clients
 - **Works over Tailscale** - Access your library anywhere with HTTPS
@@ -213,8 +214,8 @@ Familiar has no built-in LLM provider. It exposes its library as an [MCP](https:
 
 Planned, with no dates:
 
-### Windows and Android
-A Familiar app for Android is in progress, with no date yet ([ADR-0183](docs/decisions/ADR-0183-the-android-player-starts-first-and-now.md)); it will be on Google Play. Familiar Server for Windows and a Familiar app for Windows come after the Mac is finished ([ADR-0147](docs/decisions/ADR-0147-windows-and-android-are-planned.md)). Until then a Windows PC can run the server in Docker, and you listen on a Mac or an iPhone.
+### Windows
+Familiar Server for Windows and a Familiar app for Windows come after the Mac is finished ([ADR-0147](docs/decisions/ADR-0147-windows-and-android-are-planned.md)). Until then a Windows PC can run the server in Docker, and you listen on a Mac, an iPhone or an Android phone.
 
 ### Multi-Room Audio
 Play to Sonos speakers and AirPlay devices in addition to browser audio. Control playback across multiple rooms with per-room volume controls.

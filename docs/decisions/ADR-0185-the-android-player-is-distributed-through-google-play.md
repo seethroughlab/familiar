@@ -20,6 +20,7 @@ Implementation:
     therefore gates the first upload, not the code.
   - **Not known yet: whether the 12-tester closed test applies.** Play Console shows nothing about
     it until verification is complete.
+- **Public on Google Play**, seen 2026-12-29 (0.3.0). The site, FAQ, README and claims ledger link it.
 
 Extends [ADR-0183](ADR-0183-the-android-player-starts-first-and-now.md) and
 [ADR-0184](ADR-0184-the-android-player-is-kotlin-and-compose-in-its-own-repository.md)

@@ -287,6 +287,7 @@ docker compose -f docker-compose.prod.yml -f docker-compose.desktop.yml up -d</c
     <h3>Where do you want to listen?</h3>
     <div class="platform-tabs" role="tablist" aria-label="Where you want to listen" data-chooser="client">
       <button type="button" role="tab" data-value="iphone" data-panel="c-iphone" aria-controls="c-iphone">iPhone &amp; iPad</button>
+      <button type="button" role="tab" data-value="android" data-panel="c-android" aria-controls="c-android">Android</button>
       <button type="button" role="tab" data-value="mac" data-panel="c-mac" aria-controls="c-mac">Mac</button>
     </div>
     <div class="platforms" id="clients">
@@ -296,6 +297,11 @@ docker compose -f docker-compose.prod.yml -f docker-compose.desktop.yml up -d</c
              supplied where you link to a listing. Moved here from the hero on 2026-10-02. -->
         <p class="app-links"><a href="https://apps.apple.com/us/app/familiar-player/id6759879772" target="_blank" rel="noopener" class="app-badge"><img src="./assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a></p>
         <p class="app-links-note">Want new builds early? <a href="https://testflight.apple.com/join/X4Qys9ej" target="_blank" rel="noopener">Join the TestFlight beta</a>.</p>
+      </div>
+      <div class="platform-panel" id="c-android" role="tabpanel" aria-labelledby="tab-c-android">
+        <h4 class="platform-heading">Android</h4>
+        <p class="app-links"><a href="https://play.google.com/store/apps/details?id=com.seethroughlab.familiar" target="_blank" rel="noopener" class="store-link">Get Familiar on Google Play</a></p>
+        <p class="app-links-note">Needs Android&nbsp;10 or later.</p>
       </div>
       <div class="platform-panel" id="c-mac" role="tabpanel" aria-labelledby="tab-c-mac">
         <h4 class="platform-heading">Mac</h4>

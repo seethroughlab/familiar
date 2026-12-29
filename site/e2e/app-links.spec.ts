@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 
 /**
- * Both apps are linked, each names its platform, and they are offered where the reader has chosen
+ * Every app is linked, each names its platform, and they are offered where the reader has chosen
  * a server: the install section's step 3 (ADR-0143), not the hero.
  *
  * The page once carried a single "Download on the App Store" badge, which could only point at one
@@ -30,6 +30,11 @@ test('the Mac App Store listing is linked from step 3, with its platform stated'
 
 test('the iPhone listing is linked from step 3', async ({ page }) => {
   await expect(page.locator(`#c-iphone a[href*="${APP_ID}"]:not([href*="platform=mac"])`)).toBeVisible();
+});
+
+test('the Google Play listing is linked from step 3', async ({ page }) => {
+  await page.locator('[data-chooser="client"]').getByRole('tab', { name: 'Android' }).click();
+  await expect(page.locator('#c-android a[href="https://play.google.com/store/apps/details?id=com.seethroughlab.familiar"]')).toBeVisible();
 });
 
 test('each badge is Apple’s own, at its native height and undistorted', async ({ page }) => {

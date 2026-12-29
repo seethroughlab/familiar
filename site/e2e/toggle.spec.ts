@@ -50,8 +50,8 @@ test.describe('install platform chooser', () => {
     for (const name of PLATFORMS) {
       await expect(page.locator('#platforms .platform-heading', { hasText: name })).toBeVisible();
     }
-    // Both players too, and the line that is true for one server only, with its "If" wording.
-    await expect(page.locator('#clients .platform-panel:visible')).toHaveCount(2);
+    // The players too, and the line that is true for one server only, with its "If" wording.
+    await expect(page.locator('#clients .platform-panel:visible')).toHaveCount(3);
     await expect(page.locator('.when-server[data-server="mac"]')).toBeVisible();
     await expect(page.locator('.when-server[data-server="mac"]')).toContainText('If your server is Familiar Server');
     // And no pill strip, because nothing could act on it (ADR-0095 point 6).

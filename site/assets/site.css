@@ -361,6 +361,21 @@ a:hover { text-decoration: underline; }
    distorted, and the two differ in width (156 vs 120) because the wordmarks differ in length. */
 .app-badge img { display: block; height: 40px; width: auto; }
 
+/* A store link in words, the badges' height, for a listing without its own badge here. */
+.store-link {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--text-muted);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.store-link:hover { background: var(--bg-tertiary); text-decoration: none; }
+
 .app-links-note {
   margin: 8px 0 0;
   font-size: 12px;
