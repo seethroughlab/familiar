@@ -1,0 +1,162 @@
+{
+ "days": [
+  {
+   "date": "2026-12-29",
+   "mac_direct": 22,
+   "mac_versioned": 49,
+   "model": 31,
+   "docker": 8468,
+   "stars": 39,
+   "forks": 5
+  }
+ ],
+ "releases": [
+  {
+   "tag": "v0.2.0-beta28",
+   "published": "2026-12-28",
+   "mac_direct": 2,
+   "mac_versioned": 0,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta27",
+   "published": "2026-12-28",
+   "mac_direct": 0,
+   "mac_versioned": 1,
+   "model": 0
+  },
+  {
+   "tag": "v0.2.0-beta26",
+   "published": "2026-12-13",
+   "mac_direct": 2,
+   "mac_versioned": 2,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta25",
+   "published": "2026-11-14",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta24",
+   "published": "2026-11-10",
+   "mac_direct": 3,
+   "mac_versioned": 1,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta23",
+   "published": "2026-11-09",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta22",
+   "published": "2026-11-03",
+   "mac_direct": 2,
+   "mac_versioned": 3,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta21",
+   "published": "2026-11-01",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta20",
+   "published": "2026-10-27",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 2
+  },
+  {
+   "tag": "v0.2.0-beta19",
+   "published": "2026-10-25",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta18",
+   "published": "2026-10-04",
+   "mac_direct": 2,
+   "mac_versioned": 2,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta17",
+   "published": "2026-10-04",
+   "mac_direct": 2,
+   "mac_versioned": 1,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta16",
+   "published": "2026-10-03",
+   "mac_direct": 1,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta15",
+   "published": "2026-10-03",
+   "mac_direct": 1,
+   "mac_versioned": 2,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta14",
+   "published": "2026-10-03",
+   "mac_direct": 2,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta13",
+   "published": "2026-10-03",
+   "mac_direct": 0,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta12",
+   "published": "2026-10-03",
+   "mac_direct": 0,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta11",
+   "published": "2026-10-02",
+   "mac_direct": 0,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta10",
+   "published": "2026-10-02",
+   "mac_direct": 0,
+   "mac_versioned": 4,
+   "model": 3
+  },
+  {
+   "tag": "v0.2.0-beta9",
+   "published": "2026-10-01",
+   "mac_direct": 0,
+   "mac_versioned": 3,
+   "model": 1
+  },
+  {
+   "tag": "v0.2.0-beta8",
+   "published": "2026-10-01",
+   "mac_direct": 0,
+   "mac_versioned": 5,
+   "model": 4
+  }
+ ]
+}
