@@ -8,13 +8,22 @@
    "docker": 8468,
    "stars": 39,
    "forks": 5
+  },
+  {
+   "date": "2026-12-30",
+   "mac_direct": 25,
+   "mac_versioned": 49,
+   "model": 31,
+   "docker": 8492,
+   "stars": 39,
+   "forks": 5
   }
  ],
  "releases": [
   {
    "tag": "v0.2.0-beta28",
    "published": "2026-12-28",
-   "mac_direct": 2,
+   "mac_direct": 5,
    "mac_versioned": 0,
    "model": 2
   },
