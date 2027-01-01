@@ -72,6 +72,8 @@ OVERRIDES: dict[int, str] = {
     110: "Playback",  # loudness levels
     112: "Operations",  # the server's file-response ceiling
     117: "Analysis and discovery",  # a Soulseek download is a pending-review track
+    197: "Playback",  # the song of the day, beside the recap of what was played
+    198: "Playback",  # its video
 }
 
 
