@@ -328,14 +328,14 @@ _approval_tasks: set[asyncio.Task] = set()
 
 
 async def _transfer_user_data(db: AsyncSession, old_track_id: UUID, new_track_id: UUID) -> None:
-    """Transfer favorites, playlist entries, play history from old track to new.
+    """Transfer favorites, playlist entries, play history and songs of the day from old track to new.
 
     Uses DELETE-before-UPDATE to avoid unique constraint violations on composite
     primary keys (profile_id, track_id) when the user already has data for both tracks.
     """
     from sqlalchemy import delete
 
-    from app.db.models import PlaylistTrack, ProfileFavorite, ProfilePlayHistory
+    from app.db.models import DailySong, PlaylistTrack, ProfileFavorite, ProfilePlayHistory
 
     # Delete any existing favorites/history for new_track_id to avoid PK conflicts
     await db.execute(
@@ -364,6 +364,12 @@ async def _transfer_user_data(db: AsyncSession, old_track_id: UUID, new_track_id
         update(ProfilePlayHistory)
         .where(ProfilePlayHistory.track_id == old_track_id)
         .values(track_id=new_track_id)
+    )
+
+    # Update songs of the day (keyed by date, so no conflict). Without this the pick survives the
+    # old track's deletion but can no longer be played.
+    await db.execute(
+        update(DailySong).where(DailySong.track_id == old_track_id).values(track_id=new_track_id)
     )
 
 

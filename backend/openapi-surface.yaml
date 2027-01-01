@@ -35,6 +35,8 @@ tags:
   - smart-playlists
   - profiles
   - favorites
+  # The song of the day (ADR-0197).
+  - daily-songs
   # ADR-0074 split `queue`, which named a session, a recommender and an offline manifest at once.
   # All three stay generated; ADR-0077 point 4 kept the offline manifest because ADR-0006 says its
   # consumer is coming.

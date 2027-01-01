@@ -1221,6 +1221,12 @@ export type BackupRequest = {
      */
     include_acoustid?: boolean;
     /**
+     * Include Daily Songs
+     *
+     * Include songs of the day
+     */
+    include_daily_songs?: boolean;
+    /**
      * Include Embeddings
      *
      * Include audio embeddings (requires library analysis)
@@ -2084,6 +2090,96 @@ export type CreateOutputRequest = {
 };
 
 /**
+ * DailySongResponse
+ *
+ * One day's pick.
+ *
+ * `title`, `artist` and `album` are the track's current tags, or what they were when it was picked
+ * if it has since left the library. Then `track` is null: the day still counts, and cannot be played.
+ */
+export type DailySongResponse = {
+    /**
+     * Album
+     */
+    album: string | null;
+    /**
+     * Artist
+     */
+    artist: string | null;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Picked At
+     */
+    picked_at: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    track?: TrackResponse;
+};
+
+/**
+ * DailySongUpdate
+ *
+ * A day's song and note, as the listener set them at `picked_at`.
+ */
+export type DailySongUpdate = {
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Picked At
+     *
+     * When the listener did this, which may be well before it is sent.
+     */
+    picked_at: string;
+    /**
+     * Track Id
+     *
+     * The song. Omit to keep the one already picked and change only the note.
+     */
+    track_id?: string | null;
+    /**
+     * Tz
+     *
+     * IANA time zone the listener was in then.
+     */
+    tz?: string;
+};
+
+/**
+ * DailySongsResponse
+ *
+ * The picks in a range, and the streaks over every pick.
+ */
+export type DailySongsResponse = {
+    /**
+     * Current Streak
+     */
+    current_streak: number;
+    /**
+     * Longest Streak
+     */
+    longest_streak: number;
+    /**
+     * Songs
+     */
+    songs: Array<DailySongResponse>;
+    /**
+     * Today
+     */
+    today: string;
+};
+
+/**
  * DbHealthResponse
  */
 export type DbHealthResponse = {
@@ -2659,6 +2755,10 @@ export type ExecutorStatus = {
  * Request to export profile data.
  */
 export type ExportRequest = {
+    /**
+     * Include Daily Songs
+     */
+    include_daily_songs?: boolean;
     /**
      * Include Favorites
      */
@@ -3257,6 +3357,10 @@ export type IdentifyTrackResponse = {
  * Request to execute an import.
  */
 export type ImportExecuteRequest = {
+    /**
+     * Import Daily Songs
+     */
+    import_daily_songs?: boolean;
     /**
      * Import Favorites
      */
@@ -6510,6 +6614,10 @@ export type RestoreExecuteRequest = {
      * Import library user overrides
      */
     apply_library_user_overrides?: boolean;
+    /**
+     * Import Daily Songs
+     */
+    import_daily_songs?: boolean;
     /**
      * Import Favorites
      */
@@ -10323,6 +10431,158 @@ export type SystemGetApiContractResponses = {
 };
 
 export type SystemGetApiContractResponse = SystemGetApiContractResponses[keyof SystemGetApiContractResponses];
+
+export type DailySongsListDailySongsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         *
+         * First date. Defaults to the first of `to`'s month.
+         */
+        from?: string | null;
+        /**
+         * To
+         *
+         * Last date, included. Defaults to today.
+         */
+        to?: string | null;
+        /**
+         * Tz
+         *
+         * IANA time zone that decides which day is today
+         */
+        tz?: string;
+    };
+    url: '/api/v1/daily-songs';
+};
+
+export type DailySongsListDailySongsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type DailySongsListDailySongsError = DailySongsListDailySongsErrors[keyof DailySongsListDailySongsErrors];
+
+export type DailySongsListDailySongsResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailySongsResponse;
+};
+
+export type DailySongsListDailySongsResponse = DailySongsListDailySongsResponses[keyof DailySongsListDailySongsResponses];
+
+export type DailySongsDeleteDailySongData = {
+    body?: never;
+    path: {
+        /**
+         * Date
+         */
+        date: string;
+    };
+    query?: never;
+    url: '/api/v1/daily-songs/{date}';
+};
+
+export type DailySongsDeleteDailySongErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type DailySongsDeleteDailySongError = DailySongsDeleteDailySongErrors[keyof DailySongsDeleteDailySongErrors];
+
+export type DailySongsDeleteDailySongResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DailySongsDeleteDailySongResponse = DailySongsDeleteDailySongResponses[keyof DailySongsDeleteDailySongResponses];
+
+export type DailySongsPutDailySongData = {
+    body: DailySongUpdate;
+    path: {
+        /**
+         * Date
+         */
+        date: string;
+    };
+    query?: never;
+    url: '/api/v1/daily-songs/{date}';
+};
+
+export type DailySongsPutDailySongErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorEnvelope;
+    /**
+     * Unauthorized
+     */
+    401: ErrorEnvelope;
+    /**
+     * Not Found
+     */
+    404: ErrorEnvelope;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorEnvelope;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorEnvelope;
+};
+
+export type DailySongsPutDailySongError = DailySongsPutDailySongErrors[keyof DailySongsPutDailySongErrors];
+
+export type DailySongsPutDailySongResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailySongResponse;
+};
+
+export type DailySongsPutDailySongResponse = DailySongsPutDailySongResponses[keyof DailySongsPutDailySongResponses];
 
 export type SystemExportDiagnosticsData = {
     body?: never;

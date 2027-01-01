@@ -11,6 +11,7 @@ export interface BackupRequest {
   include_playlists?: boolean;
   include_smart_playlists?: boolean;
   include_proposed_changes?: boolean;
+  include_daily_songs?: boolean;
   // Library data options
   include_library_analysis?: boolean;
   include_embeddings?: boolean;
@@ -28,6 +29,7 @@ export interface RestorePreviewSummary {
     playlists_count: number;
     smart_playlists_count: number;
     proposed_changes_count: number;
+    daily_songs_count: number;
     user_overrides_count: number;
   };
   library?: {
@@ -71,6 +73,7 @@ export interface RestoreExecuteRequest {
   import_playlists?: boolean;
   import_smart_playlists?: boolean;
   import_proposed_changes?: boolean;
+  import_daily_songs?: boolean;
   import_user_overrides?: boolean;
   // Library import options
   library_mode?: 'match_only' | 'merge' | 'replace';
@@ -93,6 +96,7 @@ export interface RestoreProfileResults {
   playlists: ImportResultCategory;
   smart_playlists: ImportResultCategory;
   proposed_changes: ImportResultCategory;
+  daily_songs: ImportResultCategory;
   user_overrides: ImportResultCategory;
 }
 

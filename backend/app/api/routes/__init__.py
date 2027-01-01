@@ -28,6 +28,7 @@ from app.api.routes import (
     commands,
     compat,
     contract,
+    daily_songs,
     diagnostics,
     download,
     export_import,
@@ -79,6 +80,7 @@ api_router.include_router(playlists.router)
 api_router.include_router(mixtapes.router)
 api_router.include_router(profiles.router)
 api_router.include_router(favorites.router)
+api_router.include_router(daily_songs.router)
 api_router.include_router(organizer.router)
 api_router.include_router(proposed_changes.router)
 api_router.include_router(outputs.router)

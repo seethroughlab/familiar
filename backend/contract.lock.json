@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "min_client_contract": 1,
-  "schema_hash": "sha256:7e60be1defa0abf8fcd9620e562f450516cab0d50daabceb550f0a3d5bd9e397",
+  "schema_hash": "sha256:19b60b1c38df3e6eef46f586c46ea6263c0e0919d1c377f4d61d7d1669cb3d06",
   "client_floor_history": [
     {
       "floor": 1,

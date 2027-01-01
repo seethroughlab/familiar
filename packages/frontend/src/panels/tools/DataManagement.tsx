@@ -31,6 +31,7 @@ interface ProfileExportOptions {
   include_playlists: boolean;
   include_smart_playlists: boolean;
   include_proposed_changes: boolean;
+  include_daily_songs: boolean;
 }
 
 interface LibraryExportOptions {
@@ -45,6 +46,7 @@ interface ProfileImportOptions {
   import_playlists: boolean;
   import_smart_playlists: boolean;
   import_proposed_changes: boolean;
+  import_daily_songs: boolean;
   import_user_overrides: boolean;
 }
 
@@ -67,6 +69,7 @@ export function DataManagement() {
     include_playlists: true,
     include_smart_playlists: true,
     include_proposed_changes: true,
+    include_daily_songs: true,
   });
 
   const [libraryExportOptions, setLibraryExportOptions] = useState<LibraryExportOptions>({
@@ -92,6 +95,7 @@ export function DataManagement() {
     import_playlists: true,
     import_smart_playlists: true,
     import_proposed_changes: true,
+    import_daily_songs: true,
     import_user_overrides: true,
   });
 
@@ -275,6 +279,7 @@ export function DataManagement() {
               {Object.entries({
                 include_play_history: 'Play History',
                 include_favorites: 'Favorites',
+                include_daily_songs: 'Songs of the Day',
                 include_playlists: 'Playlists',
                 include_smart_playlists: 'Smart Playlists',
                 include_proposed_changes: 'Pending Changes',
@@ -543,6 +548,7 @@ export function DataManagement() {
                     {Object.entries({
                       import_play_history: 'Play History',
                       import_favorites: 'Favorites',
+                      import_daily_songs: 'Songs of the Day',
                       import_playlists: 'Playlists',
                       import_smart_playlists: 'Smart Playlists',
                       import_user_overrides: 'User Overrides',
@@ -729,6 +735,7 @@ export function DataManagement() {
                     {Object.entries({
                       play_history: 'Plays',
                       favorites: 'Favorites',
+                      daily_songs: 'Songs of the Day',
                       playlists: 'Playlists',
                       smart_playlists: 'Smart',
                       user_overrides: 'Overrides',

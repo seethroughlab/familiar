@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+One migration (`20270101_daily_songs` adds one table); the API contract stays at v1.
+
+### Added
+
+- **Song of the day, the server half** (ADR-0197). Each profile can pick one song a day, with a note of up
+  to 280 characters, and the server keeps the calendar and the streak. `GET /api/v1/daily-songs` and
+  `PUT`/`DELETE /api/v1/daily-songs/{date}`. A day stays when its track leaves the library, and picks are
+  part of backups. No app uses it yet.
+
 ## [0.2.0-beta28] - 2026-12-28
 
 One fix, for libraries that hold more than one copy of a file. One migration (`20261228_file_hashes`

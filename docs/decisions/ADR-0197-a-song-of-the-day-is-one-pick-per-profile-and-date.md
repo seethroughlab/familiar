@@ -5,7 +5,18 @@ Status: accepted
 Date: 2027-01-01
 
 Implementation:
-- **Accepted 2027-01-01.** Not built yet.
+- **Accepted 2027-01-01.**
+- **The server half is built (points 1 to 7 and 12), 2027-01-01.** `backend/app/operations/daily_songs.py`,
+  `backend/app/api/routes/daily_songs.py`, migration `20270101_daily_songs`, and
+  `backend/tests/test_daily_songs.py`. No client exists yet. Four things building it settled:
+  - **There are two times, not one.** `picked_at` is when the song was chosen, and `changed_at` is when
+    anything last changed. Editing an old note must not move the pick, yet the later edit has to win.
+  - **A note can be sent without a song**, which is how a day whose track is gone is still edited.
+  - **A streak may end tomorrow.** Somebody who picks in Tokyo and lands in Los Angeles has a pick dated
+    after the new "today", and it must not read as broken.
+  - **Replacing a track moves its picks.** `_transfer_user_data` in `pending_review.py` already moved
+    favourites and playlists to the better copy. Without the same for picks, the day would have kept its
+    words and lost its song.
 
 Extends [ADR-0182](ADR-0182-a-weekly-digest-notification-sent-by-one-device.md) (notifications are local)
 
