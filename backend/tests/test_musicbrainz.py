@@ -1,5 +1,6 @@
 """Tests for MusicBrainz service - release selection, enrichment, and search."""
 
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import musicbrainzngs
@@ -355,7 +356,7 @@ class TestGetArtistReleasesRecent:
                     "id": "rg-1",
                     "title": "New Album",
                     "type": "Album",
-                    "first-release-date": "2026-01-15",
+                    "first-release-date": (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d"),
                 },
                 {
                     "id": "rg-2",
@@ -372,18 +373,20 @@ class TestGetArtistReleasesRecent:
 
     @patch("app.services.metadata.musicbrainz.musicbrainzngs.browse_release_groups")
     def test_handles_partial_dates(self, mock_browse):
+        # Built from today: a fixed "2026" here passed all year and failed on 2027-01-01. A bare year
+        # is read as its January 1, which is up to 366 days ago, so the window is wider than that.
         mock_browse.return_value = {
             "release-group-list": [
                 {
                     "id": "rg-1",
                     "title": "Year Only",
                     "type": "Album",
-                    "first-release-date": "2026",
+                    "first-release-date": str(datetime.now().year),
                 },
             ],
             "release-group-count": 1,
         }
-        result = get_artist_releases_recent("art-123", days_back=365)
+        result = get_artist_releases_recent("art-123", days_back=400)
         assert any(r["title"] == "Year Only" for r in result)
 
     @patch("app.services.metadata.musicbrainz.musicbrainzngs.browse_release_groups")
