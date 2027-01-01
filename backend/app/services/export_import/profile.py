@@ -6,7 +6,7 @@ backup and migration purposes.
 """
 
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_app_version
 from app.db.models import (
+    DailySong,
     Playlist,
     PlaylistTrack,
     Profile,
@@ -29,7 +30,7 @@ from app.services.export_import.matching import (
     TrackMatcher,
     _import_sessions,
 )
-from app.utils.time import utcnow
+from app.utils.time import to_naive_utc, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class ExportImportService:
         include_playlists: bool = True,
         include_smart_playlists: bool = True,
         include_proposed_changes: bool = True,
+        include_daily_songs: bool = True,
     ) -> dict[str, Any]:
         """Export all data for a profile.
 
@@ -98,6 +100,9 @@ class ExportImportService:
         if include_proposed_changes:
             export_data["proposed_changes"] = await self._export_proposed_changes()
             export_data["user_overrides"] = await self._export_user_overrides()
+
+        if include_daily_songs:
+            export_data["daily_songs"] = await self._export_daily_songs(profile.id)
 
         return export_data
 
@@ -138,6 +143,30 @@ class ExportImportService:
             })
 
         return favorites
+
+    async def _export_daily_songs(self, profile_id: UUID) -> list[dict[str, Any]]:
+        """Export songs of the day, including those whose track has left the library."""
+        rows = await self.db.execute(
+            select(DailySong, Track)
+            .outerjoin(Track, DailySong.track_id == Track.id)
+            .where(DailySong.profile_id == profile_id)
+            .order_by(DailySong.date)
+        )
+        return [
+            {
+                "date": song.date.isoformat(),
+                "track_ref": self._build_track_ref(track)
+                if track
+                else {"title": song.title, "artist": song.artist, "album": song.album},
+                "title": song.title,
+                "artist": song.artist,
+                "album": song.album,
+                "note": song.note,
+                "picked_at": song.picked_at.isoformat() + "Z",
+                "changed_at": song.changed_at.isoformat() + "Z",
+            }
+            for song, track in rows.all()
+        ]
 
     async def _export_playlists(self, profile_id: UUID) -> list[dict[str, Any]]:
         """Export playlists for a profile."""
@@ -300,6 +329,13 @@ class ImportService:
                 all_track_refs.append(entry["track_ref"])
                 track_ref_sources.append("favorites")
 
+        # Song of the day track refs
+        daily_songs = import_data.get("daily_songs", [])
+        for entry in daily_songs:
+            if "track_ref" in entry:
+                all_track_refs.append(entry["track_ref"])
+                track_ref_sources.append("daily_songs")
+
         # Playlist track refs (local tracks only)
         playlists = import_data.get("playlists", [])
         for playlist in playlists:
@@ -352,6 +388,7 @@ class ImportService:
         summary = {
             "play_history_count": len(play_history),
             "favorites_count": len(favorites),
+            "daily_songs_count": len(daily_songs),
             "playlists_count": len(playlists),
             "smart_playlists_count": len(import_data.get("smart_playlists", [])),
             "proposed_changes_count": len(proposed_changes),
@@ -409,6 +446,7 @@ class ImportService:
         import_smart_playlists: bool = True,
         import_proposed_changes: bool = True,
         import_user_overrides: bool = True,
+        import_daily_songs: bool = True,
     ) -> dict[str, Any]:
         """Execute an import from a previewed session.
 
@@ -440,6 +478,7 @@ class ImportService:
         results: dict[str, Any] = {
             "play_history": {"imported": 0, "skipped": 0, "errors": []},
             "favorites": {"imported": 0, "skipped": 0, "errors": []},
+            "daily_songs": {"imported": 0, "skipped": 0, "errors": []},
             "playlists": {"imported": 0, "skipped": 0, "errors": []},
             "smart_playlists": {"imported": 0, "skipped": 0, "errors": []},
             "proposed_changes": {"imported": 0, "skipped": 0, "errors": []},
@@ -456,6 +495,12 @@ class ImportService:
             if import_favorites:
                 results["favorites"] = await self._import_favorites(
                     profile.id, import_data.get("favorites", []),
+                    track_id_lookup, mode,
+                )
+
+            if import_daily_songs:
+                results["daily_songs"] = await self._import_daily_songs(
+                    profile.id, import_data.get("daily_songs", []),
                     track_id_lookup, mode,
                 )
 
@@ -616,6 +661,50 @@ class ImportService:
 
             except Exception as e:
                 errors.append(f"Error importing favorite: {e}")
+
+        return {"imported": imported, "skipped": skipped, "errors": errors}
+
+    async def _import_daily_songs(
+        self,
+        profile_id: UUID,
+        daily_songs: list[dict[str, Any]],
+        track_id_lookup: dict[str, UUID],
+        mode: str,
+    ) -> dict[str, Any]:
+        """Import songs of the day.
+
+        A pick whose track this library does not have is still imported: a day outlives its track
+        (ADR-0197 point 3). In merge mode the later change to a date is kept.
+        """
+        imported = 0
+        skipped = 0
+        errors: list[str] = []
+
+        for entry in daily_songs:
+            try:
+                day = date.fromisoformat(entry["date"])
+                picked_at = to_naive_utc(datetime.fromisoformat(entry["picked_at"]))
+                changed_at = to_naive_utc(
+                    datetime.fromisoformat(entry.get("changed_at") or entry["picked_at"])
+                )
+                existing = await self.db.get(DailySong, (profile_id, day))
+                if existing and mode == "merge" and existing.changed_at >= changed_at:
+                    skipped += 1
+                    continue
+
+                song = existing or DailySong(profile_id=profile_id, date=day)
+                song.track_id = track_id_lookup.get(self._ref_to_key(entry.get("track_ref", {})))
+                song.title = entry.get("title")
+                song.artist = entry.get("artist")
+                song.album = entry.get("album")
+                song.note = entry.get("note")
+                song.picked_at = picked_at
+                song.changed_at = changed_at
+                self.db.add(song)
+                imported += 1
+
+            except Exception as e:
+                errors.append(f"Error importing song of the day: {e}")
 
         return {"imported": imported, "skipped": skipped, "errors": errors}
 

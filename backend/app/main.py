@@ -444,6 +444,9 @@ OPENAPI_TAGS = [
         "Generated sequences with a stated shape, kept distinct from playlists because they are "
         "authored by the server rather than by hand."},
     {"name": "favorites", "description": "Per-profile favourites."},
+    {"name": "daily-songs", "description":
+        "The song of the day: one pick per profile and calendar date, with its note, and the "
+        "streaks they make (ADR-0197)."},
 
     # Playback — what is playing, and where.
     {"name": "playback-session", "description":
@@ -523,7 +526,7 @@ OPENAPI_TAGS = [
 # to edit this list when they land — that is the intended cost, and it is cheap.
 OPENAPI_TAG_GROUPS = [
     {"name": "Music", "tags": ["library", "tracks", "map", "analysis", "artwork"]},
-    {"name": "Collections", "tags": ["playlists", "smart-playlists", "mixtapes", "favorites"]},
+    {"name": "Collections", "tags": ["playlists", "smart-playlists", "mixtapes", "favorites", "daily-songs"]},
     {"name": "Playback", "tags": [
         "playback-session", "radio", "offline", "ambient", "commands", "plays", "outputs",
         "videos", "visualizers"]},

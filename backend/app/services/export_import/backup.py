@@ -53,6 +53,7 @@ class BackupService:
         include_playlists: bool = True,
         include_smart_playlists: bool = True,
         include_proposed_changes: bool = True,
+        include_daily_songs: bool = True,
         # Library data options
         include_library_analysis: bool = False,
         include_embeddings: bool = True,
@@ -79,6 +80,7 @@ class BackupService:
                     include_playlists,
                     include_smart_playlists,
                     include_proposed_changes,
+                    include_daily_songs,
                 ]),
                 "library_analysis": include_library_analysis,
             },
@@ -94,6 +96,7 @@ class BackupService:
                 include_playlists=include_playlists,
                 include_smart_playlists=include_smart_playlists,
                 include_proposed_changes=include_proposed_changes,
+                include_daily_songs=include_daily_songs,
             )
 
             # Copy profile data fields (excluding version/timestamp which we already have)
@@ -102,6 +105,8 @@ class BackupService:
                 export_data["play_history"] = profile_export.get("play_history", [])
             if include_favorites:
                 export_data["favorites"] = profile_export.get("favorites", [])
+            if include_daily_songs:
+                export_data["daily_songs"] = profile_export.get("daily_songs", [])
             if include_playlists:
                 export_data["playlists"] = profile_export.get("playlists", [])
             if include_smart_playlists:
@@ -319,6 +324,12 @@ class RestoreService:
                 all_track_refs.append(entry["track_ref"])
                 track_ref_sources.append("favorites")
 
+        daily_songs = import_data.get("daily_songs", [])
+        for entry in daily_songs:
+            if "track_ref" in entry:
+                all_track_refs.append(entry["track_ref"])
+                track_ref_sources.append("daily_songs")
+
         playlists = import_data.get("playlists", [])
         for playlist in playlists:
             for track in playlist.get("tracks", []):
@@ -364,6 +375,7 @@ class RestoreService:
         summary = {
             "play_history_count": len(play_history),
             "favorites_count": len(favorites),
+            "daily_songs_count": len(daily_songs),
             "playlists_count": len(playlists),
             "smart_playlists_count": len(import_data.get("smart_playlists", [])),
             "proposed_changes_count": len(proposed_changes),
@@ -487,6 +499,7 @@ class RestoreService:
         import_smart_playlists: bool = True,
         import_proposed_changes: bool = True,
         import_user_overrides: bool = True,
+        import_daily_songs: bool = True,
         # Library import options
         library_mode: str = "match_only",
         apply_analysis: bool = True,
@@ -519,6 +532,7 @@ class RestoreService:
                     import_smart_playlists=import_smart_playlists,
                     import_proposed_changes=import_proposed_changes,
                     import_user_overrides=import_user_overrides,
+                    import_daily_songs=import_daily_songs,
                 )
                 results["profile"] = profile_results
 
@@ -562,6 +576,7 @@ class RestoreService:
         import_smart_playlists: bool,
         import_proposed_changes: bool,
         import_user_overrides: bool,
+        import_daily_songs: bool,
     ) -> dict[str, Any]:
         """Execute the profile data import portion."""
         from uuid import UUID
@@ -577,6 +592,7 @@ class RestoreService:
         results: dict[str, Any] = {
             "play_history": {"imported": 0, "skipped": 0, "errors": []},
             "favorites": {"imported": 0, "skipped": 0, "errors": []},
+            "daily_songs": {"imported": 0, "skipped": 0, "errors": []},
             "playlists": {"imported": 0, "skipped": 0, "errors": []},
             "smart_playlists": {"imported": 0, "skipped": 0, "errors": []},
             "proposed_changes": {"imported": 0, "skipped": 0, "errors": []},
@@ -592,6 +608,12 @@ class RestoreService:
         if import_favorites:
             results["favorites"] = await self.profile_import._import_favorites(
                 profile.id, import_data.get("favorites", []),
+                track_id_lookup, mode,
+            )
+
+        if import_daily_songs:
+            results["daily_songs"] = await self.profile_import._import_daily_songs(
+                profile.id, import_data.get("daily_songs", []),
                 track_id_lookup, mode,
             )
 

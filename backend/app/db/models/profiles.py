@@ -1,3 +1,4 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,6 +12,9 @@ from sqlalchemy import (
     Integer,
     String,
     func,
+)
+from sqlalchemy import (
+    Date as SqlDate,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -190,6 +194,36 @@ class PlayEvent(Base):
     profile: Mapped["Profile"] = relationship(back_populates="play_events")
     # Explicit foreign_keys: two FKs point at tracks.id (track_id and source_track_id)
     track: Mapped["Track"] = relationship(foreign_keys=[track_id])
+
+
+class DailySong(Base):
+    """A profile's song of the day: one pick per calendar date (ADR-0197).
+
+    `date` is the listener's own date, sent by the client and never recomputed. The pick outlives its
+    track: unlike a favourite it does not cascade, so a library clean-up cannot remove a day or break a
+    streak. `title`, `artist` and `album` are what the track said when picked, shown once it is gone.
+    """
+
+    __tablename__ = "daily_songs"
+
+    profile_id: Mapped[UUID] = mapped_column(
+        ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[Date] = mapped_column(SqlDate, primary_key=True)
+    track_id: Mapped[UUID | None] = mapped_column(ForeignKey("tracks.id", ondelete="SET NULL"))
+    title: Mapped[str | None] = mapped_column(String(500))
+    artist: Mapped[str | None] = mapped_column(String(500))
+    album: Mapped[str | None] = mapped_column(String(500))
+    note: Mapped[str | None] = mapped_column(String(280))
+    # When the song was chosen, and when anything here last changed. Separate because a note can be
+    # edited months later, and that must not move the pick; `changed_at` settles two devices.
+    picked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        # Supports the ON DELETE SET NULL from tracks
+        Index("ix_daily_songs_track_id", "track_id"),
+    )
 
 
 class ShufflePass(Base):

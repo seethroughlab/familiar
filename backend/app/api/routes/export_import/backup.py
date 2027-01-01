@@ -38,6 +38,7 @@ class BackupRequest(BaseModel):
     include_playlists: bool = Field(default=True, description="Include playlists")
     include_smart_playlists: bool = Field(default=True, description="Include smart playlists")
     include_proposed_changes: bool = Field(default=True, description="Include pending changes")
+    include_daily_songs: bool = Field(default=True, description="Include songs of the day")
 
     # Library data options
     include_library_analysis: bool = Field(default=False, description="Include audio analysis")
@@ -78,6 +79,7 @@ class RestoreExecuteRequest(BaseModel):
     import_smart_playlists: bool = True
     import_proposed_changes: bool = True
     import_user_overrides: bool = True
+    import_daily_songs: bool = True
 
     # Library import options
     library_mode: str = Field(
@@ -145,6 +147,7 @@ async def create_backup(
             include_playlists=request.include_playlists,
             include_smart_playlists=request.include_smart_playlists,
             include_proposed_changes=request.include_proposed_changes,
+            include_daily_songs=request.include_daily_songs,
             include_library_analysis=request.include_library_analysis,
             include_embeddings=request.include_embeddings,
             include_acoustid=request.include_acoustid,
@@ -261,6 +264,7 @@ async def execute_restore(
             import_smart_playlists=request.import_smart_playlists,
             import_proposed_changes=request.import_proposed_changes,
             import_user_overrides=request.import_user_overrides,
+            import_daily_songs=request.import_daily_songs,
             library_mode=request.library_mode,
             apply_analysis=request.apply_analysis,
             apply_embeddings=request.apply_embeddings,

@@ -1722,6 +1722,12 @@
             "title": "Include Acoustid",
             "type": "boolean"
           },
+          "include_daily_songs": {
+            "default": true,
+            "description": "Include songs of the day",
+            "title": "Include Daily Songs",
+            "type": "boolean"
+          },
           "include_embeddings": {
             "default": true,
             "description": "Include audio embeddings (requires library analysis)",
@@ -2925,6 +2931,134 @@
         "title": "CreateOutputRequest",
         "type": "object"
       },
+      "DailySongResponse": {
+        "description": "One day's pick.\n\n`title`, `artist` and `album` are the track's current tags, or what they were when it was picked\nif it has since left the library. Then `track` is null: the day still counts, and cannot be played.",
+        "properties": {
+          "album": {
+            "title": "Album",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artist": {
+            "title": "Artist",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "picked_at": {
+            "format": "date-time",
+            "title": "Picked At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackResponse"
+          }
+        },
+        "required": [
+          "date",
+          "title",
+          "artist",
+          "album",
+          "note",
+          "picked_at"
+        ],
+        "title": "DailySongResponse",
+        "type": "object"
+      },
+      "DailySongUpdate": {
+        "description": "A day's song and note, as the listener set them at `picked_at`.",
+        "properties": {
+          "note": {
+            "maxLength": 280,
+            "title": "Note",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "picked_at": {
+            "description": "When the listener did this, which may be well before it is sent.",
+            "format": "date-time",
+            "title": "Picked At",
+            "type": "string"
+          },
+          "track_id": {
+            "description": "The song. Omit to keep the one already picked and change only the note.",
+            "format": "uuid",
+            "title": "Track Id",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tz": {
+            "default": "UTC",
+            "description": "IANA time zone the listener was in then.",
+            "title": "Tz",
+            "type": "string"
+          }
+        },
+        "required": [
+          "picked_at"
+        ],
+        "title": "DailySongUpdate",
+        "type": "object"
+      },
+      "DailySongsResponse": {
+        "description": "The picks in a range, and the streaks over every pick.",
+        "properties": {
+          "current_streak": {
+            "title": "Current Streak",
+            "type": "integer"
+          },
+          "longest_streak": {
+            "title": "Longest Streak",
+            "type": "integer"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/DailySongResponse"
+            },
+            "title": "Songs",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "songs",
+          "today",
+          "current_streak",
+          "longest_streak"
+        ],
+        "title": "DailySongsResponse",
+        "type": "object"
+      },
       "DbHealthResponse": {
         "properties": {
           "database": {
@@ -3677,6 +3811,11 @@
       "ExportRequest": {
         "description": "Request to export profile data.",
         "properties": {
+          "include_daily_songs": {
+            "default": true,
+            "title": "Include Daily Songs",
+            "type": "boolean"
+          },
           "include_favorites": {
             "default": true,
             "title": "Include Favorites",
@@ -4555,6 +4694,11 @@
       "ImportExecuteRequest": {
         "description": "Request to execute an import.",
         "properties": {
+          "import_daily_songs": {
+            "default": true,
+            "title": "Import Daily Songs",
+            "type": "boolean"
+          },
           "import_favorites": {
             "default": true,
             "title": "Import Favorites",
@@ -9145,6 +9289,11 @@
             "default": true,
             "description": "Import library user overrides",
             "title": "Apply Library User Overrides",
+            "type": "boolean"
+          },
+          "import_daily_songs": {
+            "default": true,
+            "title": "Import Daily Songs",
             "type": "boolean"
           },
           "import_favorites": {
@@ -15253,6 +15402,306 @@
         "summary": "Get Api Contract",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/daily-songs": {
+      "get": {
+        "description": "The current profile's songs of the day in a range, oldest first, with its streaks.",
+        "operationId": "daily-songs_list_daily_songs",
+        "parameters": [
+          {
+            "description": "First date. Defaults to the first of `to`'s month.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "description": "First date. Defaults to the first of `to`'s month.",
+              "format": "date",
+              "title": "From",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Last date, included. Defaults to today.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "description": "Last date, included. Defaults to today.",
+              "format": "date",
+              "title": "To",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "IANA time zone that decides which day is today",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "description": "IANA time zone that decides which day is today",
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySongsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "ProfileHeader": []
+          }
+        ],
+        "summary": "List Daily Songs",
+        "tags": [
+          "daily-songs"
+        ]
+      }
+    },
+    "/api/v1/daily-songs/{date}": {
+      "delete": {
+        "description": "Remove the pick for a date. Succeeds when there is none.",
+        "operationId": "daily-songs_delete_daily_song",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "ProfileHeader": []
+          }
+        ],
+        "summary": "Delete Daily Song",
+        "tags": [
+          "daily-songs"
+        ]
+      },
+      "put": {
+        "description": "Pick the song for a date, or change its note.\n\nA song can be picked for the day it was in `tz` at `picked_at`, or the day before. Safe to repeat.\nWhen two devices set the same date the later `picked_at` stands, so what comes back may be the\nother device's pick.",
+        "operationId": "daily-songs_put_daily_song",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailySongUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySongResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "ProfileHeader": []
+          }
+        ],
+        "summary": "Put Daily Song",
+        "tags": [
+          "daily-songs"
         ]
       }
     },
@@ -37196,6 +37645,10 @@
       "name": "favorites"
     },
     {
+      "description": "The song of the day: one pick per profile and calendar date, with its note, and the streaks they make (ADR-0197).",
+      "name": "daily-songs"
+    },
+    {
       "description": "The durable playback session \u2014 the queue a listener left behind, so another device can pick it up (ADR-0003, ADR-0028). The queue itself is a client concept; what the server keeps is the session, which is why neither this tag nor its path says \"queue\".",
       "name": "playback-session"
     },
@@ -37297,7 +37750,8 @@
         "playlists",
         "smart-playlists",
         "mixtapes",
-        "favorites"
+        "favorites",
+        "daily-songs"
       ]
     },
     {

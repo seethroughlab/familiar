@@ -32,6 +32,7 @@ from .metadata import ProposedChange
 from .mixtapes import MixTape
 from .playlists import Playlist, PlaylistTrack, SmartPlaylist
 from .profiles import (
+    DailySong,
     LastfmProfile,
     PlaybackSession,
     PlaybackSessionArchive,
@@ -59,6 +60,7 @@ __all__ = [
     "Artist",
     "ArtistAlias",
     "ArtistCheckCache",
+    "DailySong",
     "DiscoverySourceHealth",
     "ExternalAlbumCache",
     "ArtistImage",

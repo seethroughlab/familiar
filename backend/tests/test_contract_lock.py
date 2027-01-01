@@ -101,6 +101,7 @@ class TestCapabilities:
         "discover.whats_new_digest",
         "stream.prepare",
         "shuffle.rotation",
+        "daily_songs.picks",
     }
 
     def test_no_published_name_is_dropped(self) -> None:

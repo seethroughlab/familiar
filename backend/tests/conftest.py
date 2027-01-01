@@ -19,6 +19,7 @@ from app.db.models import (
     Artist,
     ArtistAlias,
     ArtistCheckCache,
+    DailySong,
     DiscoverySourceHealth,
     ExternalAlbumCache,
     ExternalArtistImageCache,
@@ -139,6 +140,8 @@ _CLEANUP_TABLES = [
     SmartPlaylist,
     ProposedChange,
     PlayEvent,
+    # SET NULL from Track, so deleting tracks would leave its rows behind.
+    DailySong,
     PlaybackSessionArchive,
     PlaybackSession,
     ProfilePlayHistory,

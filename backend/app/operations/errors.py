@@ -17,3 +17,11 @@ class PlaylistNotFound(OperationError):
 
 class TrackNotFound(OperationError):
     """No such track in the library."""
+
+
+class DailySongNotFound(OperationError):
+    """No song was picked for that date, so there is nothing to keep or edit."""
+
+
+class DateNotOpen(OperationError):
+    """A song can be picked only for the day it is, or the day before (ADR-0197 point 4)."""

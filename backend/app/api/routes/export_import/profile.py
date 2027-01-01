@@ -36,6 +36,7 @@ class ExportRequest(BaseModel):
     include_playlists: bool = True
     include_smart_playlists: bool = True
     include_proposed_changes: bool = True
+    include_daily_songs: bool = True
 
 
 class ProfileImportPreviewResponse(BaseModel):
@@ -68,6 +69,7 @@ class ImportExecuteRequest(BaseModel):
     import_smart_playlists: bool = True
     import_proposed_changes: bool = True
     import_user_overrides: bool = True
+    import_daily_songs: bool = True
 
 
 class ImportResultCategory(BaseModel):
@@ -110,6 +112,7 @@ async def export_profile_data(
         include_playlists=request.include_playlists,
         include_smart_playlists=request.include_smart_playlists,
         include_proposed_changes=request.include_proposed_changes,
+        include_daily_songs=request.include_daily_songs,
     )
 
     # Generate filename
@@ -211,6 +214,7 @@ async def execute_import(
             import_smart_playlists=request.import_smart_playlists,
             import_proposed_changes=request.import_proposed_changes,
             import_user_overrides=request.import_user_overrides,
+            import_daily_songs=request.import_daily_songs,
         )
     except ValueError as e:
         raise ValidationError(sanitize_error_for_client(e, "Invalid import request"))
