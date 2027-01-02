@@ -37,6 +37,12 @@ Implementation:
     every track before it starts and the video's format is known only after its first output.
   - **Seen on the emulator only** (software encoder: 30.9 s of 1080×1920 H.264, 31.07 s of stereo
     AAC). Not yet checked on a phone's hardware encoder, with real covers, or through the share sheet.
+- **The iPhone shares through `UIActivityViewController`, not `ShareLink`, since 2027-01-01**
+  (`familiar-apple` #286). Instagram refused the video with "try another format", and took the same file
+  from Files. `ShareLink` given a file's `URL` offers it only as `public.url` and `public.file-url`, never
+  as `public.mpeg-4`, so the extension saw a link. Checked on an iPhone 13 Pro: Instagram, Messages and
+  Save to Files all accept it. The Mac keeps `ShareLink`. iPad is not checked. ADR-0198's video should be
+  shared the same way.
 
 Extends [ADR-0156](ADR-0156-a-recap-is-a-summary-of-a-window-of-play-events.md)
 
