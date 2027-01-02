@@ -35,13 +35,29 @@
    "docker": 8555,
    "stars": 39,
    "forks": 5
+  },
+  {
+   "date": "2027-01-02",
+   "mac_direct": 32,
+   "mac_versioned": 49,
+   "model": 32,
+   "docker": 8633,
+   "stars": 39,
+   "forks": 5
   }
  ],
  "releases": [
   {
+   "tag": "v0.2.0-beta30",
+   "published": "2027-01-02",
+   "mac_direct": 1,
+   "mac_versioned": 0,
+   "model": 0
+  },
+  {
    "tag": "v0.2.0-beta28",
    "published": "2026-12-28",
-   "mac_direct": 7,
+   "mac_direct": 11,
    "mac_versioned": 0,
    "model": 2
   },
@@ -64,7 +80,7 @@
    "published": "2026-11-14",
    "mac_direct": 1,
    "mac_versioned": 2,
-   "model": 1
+   "model": 2
   },
   {
    "tag": "v0.2.0-beta24",
