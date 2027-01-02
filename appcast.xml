@@ -5,6 +5,16 @@
     <link>https://github.com/seethroughlab/familiar/releases</link>
     <description>Updates to Familiar Server, the Mac form of the Familiar server.</description>
     <item>
+      <title>Familiar Server 0.2.0-beta30</title>
+      <pubDate>Sat, 02 Jan 2027 03:59:53 GMT</pubDate>
+      <description>&lt;meta name="color-scheme" content="light dark"&gt;&lt;style&gt;body{font:13px -apple-system,sans-serif;margin:12px;line-height:1.4}h3{font-size:13px;margin:14px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:3px 0}code{font:12px ui-monospace,monospace}p{margin:6px 0}&lt;/style&gt;&lt;p&gt;The server is the same as beta29, which was published for Docker only. This release brings it to Familiar Server, the Mac app. No migration beyond beta29's, and the API contract stays at v1.&lt;/p&gt;&lt;h3&gt;Fixed&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Familiar Server can be packaged again.&lt;/strong&gt; Its disk image was signed by the certificate's name, which macOS refuses when two keychains hold a certificate by that name. It is now signed by the certificate itself.&lt;/li&gt;&lt;/ul&gt;</description>
+      <link>https://github.com/seethroughlab/familiar/releases/tag/v0.2.0-beta30</link>
+      <sparkle:version>202701012246</sparkle:version>
+      <sparkle:shortVersionString>0.2.0-beta30</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/seethroughlab/familiar/releases/download/v0.2.0-beta30/Familiar-Server-0.2.0-beta30.dmg" length="408585519" type="application/octet-stream" sparkle:edSignature="7RLSe/XMmEt7wUi3V0JhmxGS7VZGVILdx/GYHqPOkabRwNpnUVrcSN3X56DGTzm7BNKz9QPUGPT4VbzpNAZODA==" />
+    </item>
+    <item>
       <title>Familiar Server 0.2.0-beta28</title>
       <pubDate>Mon, 28 Dec 2026 22:13:30 GMT</pubDate>
       <description>&lt;meta name="color-scheme" content="light dark"&gt;&lt;style&gt;body{font:13px -apple-system,sans-serif;margin:12px;line-height:1.4}h3{font-size:13px;margin:14px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:3px 0}code{font:12px ui-monospace,monospace}p{margin:6px 0}&lt;/style&gt;&lt;p&gt;One fix, for libraries that hold more than one copy of a file. One migration (&lt;code&gt;20261228_file_hashes&lt;/code&gt; adds one table); the API contract stays at v1. The first sync after updating reads each copy in full once; later syncs are faster than before.&lt;/p&gt;&lt;h3&gt;Fixed&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Identical copies of a file no longer move its track on every sync&lt;/strong&gt; (#517). A track with two or more identical files was pointed at each copy in turn, every sync, and ended on whichever the scan reached last. Each time it was set active, so a track skipped in review came back if a copy of it existed; both files were read in full; and apps fetched the track again as changed. A track now stays at its path while that file is in the library, and moves only when the file is gone. Copies are counted as duplicate files, and read in full once rather than on every sync.&lt;/li&gt;&lt;li&gt;A file that moves keeps its track's review status: a skipped or pending track is no longer made active by the move.&lt;/li&gt;&lt;/ul&gt;</description>
