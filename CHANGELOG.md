@@ -7,14 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-One migration (`20270101_daily_songs` adds one table); the API contract stays at v1.
+## [0.2.0-beta29] - 2027-01-01
+
+One addition: the server can keep a song of the day, which the iPhone app uses from 1.9. One migration
+(`20270101_daily_songs` adds one table); the API contract stays at v1, and every app build keeps working.
 
 ### Added
 
-- **Song of the day, the server half** (ADR-0197). Each profile can pick one song a day, with a note of up
-  to 280 characters, and the server keeps the calendar and the streak. `GET /api/v1/daily-songs` and
-  `PUT`/`DELETE /api/v1/daily-songs/{date}`. A day stays when its track leaves the library, and picks are
-  part of backups. No app uses it yet.
+- **Song of the day, the server half** (ADR-0197, #528). Each profile can pick one song a day, with a note
+  of up to 280 characters, and the server keeps the calendar and the streak. `GET /api/v1/daily-songs`
+  and `PUT`/`DELETE /api/v1/daily-songs/{date}`, and capability `daily_songs.picks`. A day stays when its
+  track leaves the library, and picks are part of backups. The iPhone app uses it from 1.9, which is not
+  out yet; until then nothing changes in the apps.
 
 ## [0.2.0-beta28] - 2026-12-28
 
