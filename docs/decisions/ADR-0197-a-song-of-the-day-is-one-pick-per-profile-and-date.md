@@ -8,7 +8,7 @@ Implementation:
 - **Accepted 2027-01-01.**
 - **The server half is built (points 1 to 7 and 12), 2027-01-01.** `backend/app/operations/daily_songs.py`,
   `backend/app/api/routes/daily_songs.py`, migration `20270101_daily_songs`, and
-  `backend/tests/test_daily_songs.py`. No client exists yet. Four things building it settled:
+  `backend/tests/test_daily_songs.py`. Merged in #528. Four things building it settled:
   - **There are two times, not one.** `picked_at` is when the song was chosen, and `changed_at` is when
     anything last changed. Editing an old note must not move the pick, yet the later edit has to win.
   - **A note can be sent without a song**, which is how a day whose track is gone is still edited.
@@ -17,6 +17,20 @@ Implementation:
   - **Replacing a track moves its picks.** `_transfer_user_data` in `pending_review.py` already moved
     favourites and playlists to the better copy. Without the same for picks, the day would have kept its
     words and lost its song.
+- **The iPhone half is built (points 8 to 11), 2027-01-01**, in `familiar-apple` #287, for 1.9. FamiliarKit
+  holds the decisions: `CalendarDay`, `DailySong`, `DailySongBook` (the picks and the changes waiting to be
+  sent), `DailySongStore` and `DailySongReminder`. `ServerDailySongSource` follows ADR-0124's shape. Three
+  things building and using it settled:
+  - **The note has to be asked for.** The first build only had a field on the day's screen, and nothing at
+    all after a pick from a track's menu. The listener noticed at once. Every pick now opens "Why this
+    one?", ready to type, with Skip as easy as Save. The field says that anyone who uses the server can
+    read it, as the Consequences ask.
+  - **A sync cannot belong to a screen.** Screens cancel their tasks when they change, and a cancelled
+    request read as a server out of reach. The store runs each sync in a task of its own.
+  - **The note prompt is presented from whatever is in front**, because a track's menu is also on the
+    queue, which is a sheet, and a view cannot present over a sheet it is under.
+- **Not seen yet:** a scheduled reminder firing by itself (a simulated one opens the picker), and the iPad.
+- **Still to do:** the Mac and Android.
 
 Extends [ADR-0182](ADR-0182-a-weekly-digest-notification-sent-by-one-device.md) (notifications are local)
 

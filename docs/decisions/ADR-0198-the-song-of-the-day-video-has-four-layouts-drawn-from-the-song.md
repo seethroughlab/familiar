@@ -5,7 +5,27 @@ Status: accepted
 Date: 2027-01-01
 
 Implementation:
-- **Accepted 2027-01-01.** Not built yet.
+- **Accepted 2027-01-01.**
+- **Built on the iPhone 2027-01-01** in `familiar-apple` #288, for 1.9, and tried by the listener on their
+  phone. FamiliarKit has `CoverPalette` (point 3), `ClipMotion` (point 4), and `DailySongVideo` with its
+  layouts and facts. The app has `DailySongVideoView`. `RecapVideoWriter` became `ShareVideoWriter` and takes
+  any `VideoFrames` (point 11). The recap and this video share the audio fetch and the share button, so
+  the Instagram fix exists once.
+- **Point 3 was built first and held.** On 328 covers from the listener's library the lowest ratios were 6.0:1
+  for ink on ground, 4.6:1 for ink on the soft tone and 3.2:1 for the accent. The ground may now settle
+  at 5:1 before it is moved, and a test holds the minimums over a grid of colours. That came from a pure red
+  cover, which turned pink when it was lightened for contrast: the ground now moves whichever way changes
+  it least.
+- **Point 4 separates real music.** A clip is decoded and measured in about 0.13 s on a Mac. Twelve songs gave
+  13 to 36 shapes, from 1.1 to 5.1 onsets a second.
+- **Point 10 was not enough.** "Day 23 on Familiar" means nothing to somebody who has never heard of Familiar,
+  as the listener pointed out on seeing the first build. The date line now starts "Song of the Day", on every
+  layout. Where there is no streak to give, it ends with "Familiar".
+- **Added while building:** the preview can play the clip, which pauses the player, because choosing where
+  a clip starts without hearing it is guesswork.
+- **A full note is never cut on Words.** Text shrinks to fit, down to a size that holds 280 characters of
+  ordinary prose, and only then ends in "…". Cover and Record have less room.
+- **Still to do:** the Mac and Android, and the colour fixtures the two platforms should share.
 
 Extends [ADR-0157](ADR-0157-the-recap-video-is-rendered-on-the-client.md) and
 [ADR-0197](ADR-0197-a-song-of-the-day-is-one-pick-per-profile-and-date.md)
