@@ -49,7 +49,9 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 hdiutil create -quiet -volname "Familiar Server" -srcfolder "$STAGE" -fs APFS -format ULFO "$DMG"
-codesign -s "$AUTHORITY" --timestamp "$DMG"
+# By hash when there is one, as build-app.sh does. A name is refused as ambiguous when two keychains
+# hold a certificate by it, which a renewed certificate in a person's own keychain is enough to cause.
+codesign -s "${SIGN_IDENTITY:-$AUTHORITY}" --timestamp "$DMG"
 echo "   $(du -h "$DMG" | cut -f1) $DMG"
 
 echo "==> notarize (Apple's answer usually takes minutes)"

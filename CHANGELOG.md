@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-beta30] - 2027-01-01
+
+The server is the same as beta29, which was published for Docker only. This release brings it to
+Familiar Server, the Mac app. No migration beyond beta29's, and the API contract stays at v1.
+
+### Fixed
+
+- **Familiar Server can be packaged again.** Its disk image was signed by the certificate's name, which
+  macOS refuses when two keychains hold a certificate by that name. It is now signed by the
+  certificate itself.
+
 ## [0.2.0-beta29] - 2027-01-01
 
 One addition: the server can keep a song of the day, which the iPhone app uses from 1.9. One migration
